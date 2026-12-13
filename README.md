@@ -167,7 +167,7 @@ Quipu/
 │   ├── observatory/                 # Tableros de observatorios (bundle y fechas de corte)
 │   ├── datos/                       # Datos abiertos: visor de tablas sobre la copia relacional (ClickHouse)
 │   └── system/                      # ping, info y calidad de datos
-├── guides/                          # Guías transversales (filtros, autoría)
+├── guides/                          # Guías transversales (filtros, búsqueda semántica, autoría)
 ├── en/                              # Versión en inglés: index.mdx, guides/ y api-reference/ con la misma estructura
 ├── snippets/                        # Fragmentos MDX reutilizables
 │   ├── pagination-params.mdx        # Parámetros max y page
