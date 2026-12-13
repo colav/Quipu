@@ -16,6 +16,13 @@ This endpoint has two modes:
 - **Product list** (without `plot`): returns the affiliation's products, with pagination, sorting and filters.
 - **Indicators** (with `plot`): returns the data of one of the affiliation's indicators. See the [indicator catalogue](/en/api-reference/affiliation/plots/overview).
 
+The products of an affiliation are those of its authors and those of every affiliation under it (the faculties, departments and groups of an institution, the departments and groups of a faculty), up to 8 levels. So the total of the list matches the `products_count` of [Get an affiliation](/en/api-reference/affiliation/get-affiliation). The same applies to the filters, the exports, most indicators and [APC by affiliation](/en/api-reference/apc/affiliation).
+
+<Info>
+  Including the products of an affiliation's dependencies is on the
+  development server (`https://api.dev.impactu.colav.co`) and not yet in production.
+</Info>
+
 ## Path parameters
 
 <ParamField path="affiliation_type" type="string" required>

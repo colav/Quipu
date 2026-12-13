@@ -1,0 +1,68 @@
+---
+title: "Estimate a download"
+api: "GET https://api.dev.impactu.colav.co/datos/{tema}/csv/estimar"
+description: "Tells how many rows a CSV download would have and how much it would weigh uncompressed, before downloading it."
+---
+
+import DatosEnvironment from "/snippets/en/datos-environment.mdx";
+import DatosFilterParams from "/snippets/en/datos-filter-params.mdx";
+
+<DatosEnvironment />
+
+It takes the same parameters as [Download as CSV](/en/api-reference/datos/get-csv): the filters, `fields`, `tabla` and `sep`. `page` and `max` are ignored.
+
+## Path parameters
+
+<ParamField path="tema" type="string" required>
+  Theme: `productos`, `personas`, `afiliaciones`, `fuentes`, `proyectos`,
+  `patentes`, `topicos` or `eventos`.
+</ParamField>
+
+## Query parameters
+
+<ParamField query="tabla" type="string">
+  Estimates the file of a downloadable related table instead of the theme's.
+</ParamField>
+
+<ParamField query="fields" type="string">
+  Columns of the theme file. They change the estimated size.
+</ParamField>
+
+<DatosFilterParams />
+
+## Response
+
+The response is not wrapped in `data`.
+
+<ResponseField name="total" type="integer">
+  Rows the file would have.
+</ResponseField>
+
+<ResponseField name="max" type="integer">
+  Maximum rows per download currently set on the server.
+</ResponseField>
+
+<ResponseField name="grande" type="boolean">
+  `true` if it goes over 10,000 rows: it is a large download, which takes a
+  turn in the queue.
+</ResponseField>
+
+<ResponseField name="bytes_estimados" type="integer">
+  Estimated uncompressed size, computed from a sample of 200 rows.
+</ResponseField>
+
+<ResponseField name="max_bytes" type="integer">
+  Maximum size per download currently set on the server.
+</ResponseField>
+
+If `total` goes over `max` or `bytes_estimados` over `max_bytes`, the download will return `400`: filter more or use [Query files](/en/api-reference/datos/get-downloads), which splits it by year.
+
+<ResponseExample>
+```json 200 — productos?state=Antioquia&year_published=2023
+{"bytes_estimados": 6257545, "grande": true, "max": 5000000, "max_bytes": 400000000, "total": 17948}
+```
+
+```json 400
+{"error": "'sep' debe ser 'coma' o 'punto_y_coma'.", "tipo": "validacion"}
+```
+</ResponseExample>

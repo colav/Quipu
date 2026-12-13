@@ -88,6 +88,11 @@ import EntityMeta from "/snippets/entity-meta.mdx";
     <ResponseField name="h5_index" type="integer | null">
       Índice h de los últimos 5 años.
     </ResponseField>
+    <ResponseField name="logo" type="string | null">
+      URL del logo de la institución con más productos entre las afiliaciones
+      vigentes del autor (las que tienen `end_date` igual a `-1`). Viene
+      también con `view=summary`.
+    </ResponseField>
     <ResponseField name="degrees" type="object[]">
       Formación académica (`degree`, `date`, `source`, `institutions`).
     </ResponseField>

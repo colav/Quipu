@@ -1,0 +1,200 @@
+---
+title: "Query files"
+api: "GET https://api.dev.impactu.colav.co/datos/{tema}/descargas"
+description: "Lists every CSV file of a query (the theme's and those of its related tables), split by year if they do not fit in one download, with scripts for Excel, Power BI and Python."
+---
+
+import DatosEnvironment from "/snippets/en/datos-environment.mdx";
+import DatosFilterParams from "/snippets/en/datos-filter-params.mdx";
+
+<DatosEnvironment />
+
+It takes the same filters, `sort` and `fields` as [Theme rows](/en/api-reference/datos/get-rows); `page` and `max` are ignored. The first query, cold, can take 10 to 15 seconds; after that it answers from the cache.
+
+## Path parameters
+
+<ParamField path="tema" type="string" required>
+  Theme: `productos`, `personas`, `afiliaciones`, `fuentes`, `proyectos`,
+  `patentes`, `topicos` or `eventos`.
+</ParamField>
+
+## Query parameters
+
+<ParamField query="tablas" type="string">
+  Only these files, comma-separated: the theme's is named after its table (for
+  example `works`) and the rest after the downloadable related tables
+  (`work_authors`…). The scripts load only those files. Without `tablas`, all
+  of them come. A table that does not exist or is not downloadable returns
+  `400`, and so does sending `tablas` twice.
+</ParamField>
+
+<ParamField query="fields" type="string">
+  Columns of the theme file.
+</ParamField>
+
+<ParamField query="sort" type="string">
+  Order of the rows of the theme file.
+</ParamField>
+
+<DatosFilterParams />
+
+## Parts
+
+A file that fits within the download caps (rows and bytes) has **a single part**. If it does not fit, it is split by the theme's year (`year_published` in Productos, `year_init` in Proyectos and `year_filed` in Patentes) into consecutive ranges that do fit, plus a "no year" part (`year_published=__null__`). The rows of the parts add up to the total of the file, and each related table is split on its own.
+
+Themes without a year (Personas, Afiliaciones, Fuentes, Tópicos and Eventos) are not split: if the file goes over the caps, `partes` comes empty and `sugerencia` asks for more filters. A part with `excede: true` is a single year that still goes over the cap: add another filter.
+
+## Response
+
+The response is not wrapped in `data`.
+
+<ResponseField name="tema" type="string">
+  Theme queried.
+</ResponseField>
+
+<ResponseField name="filtros" type="object">
+  Query parameters, each with its list of values.
+</ResponseField>
+
+<ResponseField name="load_id" type="string">
+  Data load.
+</ResponseField>
+
+<ResponseField name="fecha_corte" type="string">
+  Cutoff date of the data.
+</ResponseField>
+
+<ResponseField name="licencia" type="object">
+  License (`nombre`, `url`, `aviso_sensibles`) and `atribucion`, with the
+  cutoff date already filled in.
+</ResponseField>
+
+<ResponseField name="diccionario_url" type="string">
+  Data dictionary, describing each table and column.
+</ResponseField>
+
+<ResponseField name="archivos" type="object[]">
+  One file per table.
+  <Expandable title="properties of each file">
+    <ResponseField name="tabla" type="string">
+      Table of the file (`works`, `work_authors`…).
+    </ResponseField>
+    <ResponseField name="etiqueta" type="string">
+      Display name.
+    </ResponseField>
+    <ResponseField name="clave_padre" type="string | null">
+      Column that joins the file with the theme's; `null` in the theme's.
+    </ResponseField>
+    <ResponseField name="columnas" type="object[]">
+      Columns of the file (`col`, `etiqueta`, `tipo`).
+    </ResponseField>
+    <ResponseField name="filas" type="integer">
+      Rows of the file.
+    </ResponseField>
+    <ResponseField name="bytes_estimados" type="integer">
+      Estimated uncompressed size.
+    </ResponseField>
+    <ResponseField name="partes" type="object[]">
+      Parts of the file: `desde` and `hasta` (years; `null` if it is not
+      split), `filas`, `bytes_estimados`, `url_csv` and `url_csv_excel` (the
+      same with `sep=punto_y_coma`), already absolute. The no-year part carries
+      `sin_anio: true` and one that does not fit, `excede: true`.
+    </ResponseField>
+    <ResponseField name="sugerencia" type="string">
+      Only when `partes` comes empty: what to do so the file fits.
+    </ResponseField>
+    <ResponseField name="script_power_query" type="string | null">
+      M script that loads only this file.
+    </ResponseField>
+  </Expandable>
+</ResponseField>
+
+<ResponseField name="relaciones" type="object[]">
+  How the files join each other and other themes (`desde`, `hacia`,
+  `cardinalidad`), for example `project_authors.project_id` →
+  `proyectos.project_id`.
+</ResponseField>
+
+<ResponseField name="power_query" type="string">
+  M script for Excel's or Power BI's "Blank query › Advanced editor" that
+  loads every file.
+</ResponseField>
+
+<ResponseField name="python" type="string">
+  Equivalent script with `requests` and `pandas`.
+</ResponseField>
+
+<ResponseExample>
+```json 200 — proyectos?year_init=2020&tablas=projects,project_authors (trimmed)
+{
+  "archivos": [
+    {
+      "bytes_estimados": 31803365,
+      "clave_padre": null,
+      "columnas": [
+        {"col": "project_id", "etiqueta": "ID ImpactU", "tipo": "id"},
+        {"col": "title", "etiqueta": "Título", "tipo": "texto"}
+      ],
+      "etiqueta": "Proyectos",
+      "filas": 28367,
+      "partes": [
+        {
+          "bytes_estimados": 31803365,
+          "desde": null,
+          "filas": 28367,
+          "hasta": null,
+          "url_csv": "https://api.dev.impactu.colav.co/datos/proyectos/csv?year_init=2020",
+          "url_csv_excel": "https://api.dev.impactu.colav.co/datos/proyectos/csv?year_init=2020&sep=punto_y_coma"
+        }
+      ],
+      "script_power_query": "let\n    Cargar = (urls as list, tipos as list) as table => …",
+      "tabla": "projects"
+    },
+    {
+      "bytes_estimados": 3677323,
+      "clave_padre": "project_id",
+      "columnas": [
+        {"col": "project_id", "etiqueta": "ID ImpactU", "tipo": "id"},
+        {"col": "position", "etiqueta": "Orden", "tipo": "entero"}
+      ],
+      "etiqueta": "Autores",
+      "filas": 34082,
+      "partes": [
+        {
+          "bytes_estimados": 3677323,
+          "desde": null,
+          "filas": 34082,
+          "hasta": null,
+          "url_csv": "https://api.dev.impactu.colav.co/datos/proyectos/csv?year_init=2020&tabla=project_authors",
+          "url_csv_excel": "https://api.dev.impactu.colav.co/datos/proyectos/csv?year_init=2020&tabla=project_authors&sep=punto_y_coma"
+        }
+      ],
+      "script_power_query": "let\n    Cargar = (urls as list, tipos as list) as table => …",
+      "tabla": "project_authors"
+    }
+  ],
+  "diccionario_url": "https://github.com/colav/impactu/tree/main/doc/datos/diccionario",
+  "fecha_corte": "2026-11-20",
+  "filtros": {"year_init": ["2020"]},
+  "licencia": {
+    "atribucion": "Datos de ImpactU, CoLaV – Universidad de Antioquia, CC BY 4.0, versión de los datos 2026-11-20",
+    "aviso_sensibles": "ImpactU no publica datos personales sensibles, como documentos de identidad o datos de contacto.",
+    "nombre": "CC BY 4.0",
+    "url": "https://creativecommons.org/licenses/by/4.0/deed.es"
+  },
+  "load_id": "kahi_20261210_200858",
+  "power_query": "// ImpactU: pega este script en «Consulta en blanco › Editor avanzado» …",
+  "python": "\"\"\"ImpactU: carga en pandas los archivos de la descarga (necesita `requests` y `pandas`).\"\"\" …",
+  "relaciones": [
+    {"cardinalidad": "muchos-a-uno", "desde": "projects.primary_topic_id", "hacia": "topicos.topic_id"},
+    {"cardinalidad": "muchos-a-uno", "desde": "project_authors.project_id", "hacia": "proyectos.project_id"},
+    {"cardinalidad": "muchos-a-uno", "desde": "project_authors.person_id", "hacia": "personas.person_id"}
+  ],
+  "tema": "proyectos"
+}
+```
+
+```json 400
+{"error": "Tabla no disponible para descargar: 'work_abstracts'.", "tipo": "validacion"}
+```
+</ResponseExample>

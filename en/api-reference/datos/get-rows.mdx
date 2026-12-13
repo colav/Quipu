@@ -1,0 +1,131 @@
+---
+title: "Theme rows"
+api: "GET https://api.dev.impactu.colav.co/datos/{tema}"
+description: "Returns the rows of a table viewer theme, paginated, with filters, sorting and the columns you ask for."
+---
+
+import DatosEnvironment from "/snippets/en/datos-environment.mdx";
+import DatosFilterParams from "/snippets/en/datos-filter-params.mdx";
+
+<DatosEnvironment />
+
+## Path parameters
+
+<ParamField path="tema" type="string" required>
+  Theme: `productos`, `personas`, `afiliaciones`, `fuentes`, `proyectos`,
+  `patentes`, `topicos` or `eventos`.
+</ParamField>
+
+## Query parameters
+
+<ParamField query="page" type="integer" default="1">
+  Page, starting at 1. Up to 100,000 rows can be browsed: beyond that, narrow
+  the filters.
+</ParamField>
+
+<ParamField query="max" type="integer" default="10">
+  Rows per page: `10`, `20`, `50` or `100`. Any other value returns `400`.
+</ParamField>
+
+<ParamField query="sort" type="string">
+  Up to 3 comma-separated columns, among those the catalogue marks
+  `ordenable`. A leading `-` sorts from highest to lowest. The theme key always
+  closes the order, so pages are stable. Without `sort`, the theme's
+  `orden_defecto` is used (in Productos, `-citations_count_openalex`). Example:
+  `-year_published,doi`.
+</ParamField>
+
+<ParamField query="fields" type="string">
+  Columns of each row, comma-separated. The theme key and `title` always come.
+  Without `fields`, the columns the catalogue marks `visible` come. In
+  Afiliaciones, `fields=pertenece_a` adds the name of the institution a
+  faculty, department or group belongs to (if there are several, the one with
+  the most products); it cannot be filtered or sorted by.
+</ParamField>
+
+<DatosFilterParams />
+
+## Response
+
+<ResponseField name="data" type="object[]">
+  Rows of the page. Each one carries `title`, the theme key and the columns of
+  `fields`. Columns without data come as `null`. Columns with `valores` carry
+  the code (`oa_status: "closed"`), not the label.
+</ResponseField>
+
+<ResponseField name="meta" type="object">
+  <Expandable title="properties">
+    <ResponseField name="count" type="integer">
+      Total records that meet the filters.
+    </ResponseField>
+    <ResponseField name="page" type="integer">
+      Page returned.
+    </ResponseField>
+    <ResponseField name="max" type="integer">
+      Rows per page.
+    </ResponseField>
+    <ResponseField name="load_id" type="string">
+      Data load of the answer. See [Data
+      version](/en/api-reference/datos/get-version).
+    </ResponseField>
+  </Expandable>
+</ResponseField>
+
+## Examples
+
+Products with an author in Antioquia, published between 2020 and 2024:
+
+```bash
+curl -s -G "https://api.dev.impactu.colav.co/datos/productos" --data-urlencode state=Antioquia \
+  --data-urlencode year_published__gte=2020 --data-urlencode year_published__lte=2024 --data-urlencode max=20
+```
+
+By product type: the value is the label, and `__null__` brings the products without a type.
+
+```bash
+curl -s -G "https://api.dev.impactu.colav.co/datos/productos" --data-urlencode "impactu_type=Tesis de pregrado"
+curl -s -G "https://api.dev.impactu.colav.co/datos/productos" --data-urlencode "impactu_type__no=Tesis de pregrado"
+curl -s -G "https://api.dev.impactu.colav.co/datos/productos" --data-urlencode "impactu_type=__null__"
+```
+
+By institution, with and without its dependencies. The `meta.count` of the first is larger, because it includes the products of its groups, faculties and departments:
+
+```bash
+curl -s -G "https://api.dev.impactu.colav.co/datos/productos" --data-urlencode affiliation_id=03bp5hc83
+curl -s -G "https://api.dev.impactu.colav.co/datos/productos" --data-urlencode affiliation_id=03bp5hc83 \
+  --data-urlencode affiliation_id__dependencias=false
+```
+
+<ResponseExample>
+```json 200
+{
+  "data": [
+    {
+      "doi": "10.1191/1478088706qp063oa",
+      "title": "Using thematic analysis in psychology",
+      "work_id": "6af8a7bfee7025caa40a5b0c",
+      "year_published": 2006
+    },
+    {
+      "doi": "10.1136/bmj.d5928",
+      "title": "The Cochrane Collaboration's tool for assessing risk of bias in randomised trials",
+      "work_id": "6af8a69a0b3686e0d70a59f6",
+      "year_published": 2011
+    }
+  ],
+  "meta": {"count": 3184119, "load_id": "kahi_20261210_200858", "max": 10, "page": 1}
+}
+```
+
+```json 400 — unknown parameter
+{"error": "Parámetro no permitido: 'foo'.", "tipo": "validacion"}
+```
+
+```json 400 — unknown theme
+{"error": "Ese tema no está disponible.", "tipo": "validacion"}
+```
+
+```json 429
+{"error": "Hiciste demasiadas consultas. Espera un momento.", "tipo": "limite"}
+```
+</ResponseExample>

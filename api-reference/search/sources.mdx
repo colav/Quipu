@@ -19,7 +19,8 @@ import ViewParam from "/snippets/view-param.mdx";
 <ParamField query="sort" type="string" default="citations_desc">
   Ordenamiento con el formato `campo_direccion`, donde la dirección es `asc` o
   `desc`. Campos para fuentes: `products` (cantidad de productos), `citations`
-  (citas de OpenAlex) y `alphabetical` (por nombre). Ejemplo: `products_desc`.
+  (citas de OpenAlex), `alphabetical` (por nombre) y `h` (índice h de Scimago
+  más reciente). Ejemplo: `products_desc`.
 </ParamField>
 
 <ViewParam />
@@ -60,11 +61,31 @@ Todos los filtros aceptan varios valores separados por coma.
 </ParamField>
 
 <ParamField query="topics" type="string">
-  Identificadores de tópicos de OpenAlex (URL completa). Ejemplo:
-  `https://openalex.org/T10017,https://openalex.org/T14434`. Solo acepta
-  tópicos: a diferencia de los productos, un dominio, área o subárea devuelve 0
-  resultados.
+  Identificadores de OpenAlex (URL completa) de tópicos, o de dominios, áreas
+  o subáreas, como en los productos. Trae las fuentes que tienen alguno de esos
+  tópicos, o algún tópico dentro de ese dominio, área o subárea. Ejemplo:
+  `https://openalex.org/T10017,https://openalex.org/subfields/3304,https://openalex.org/domains/2`.
 </ParamField>
+
+<ParamField query="h_index_range" type="string">
+  Rango del índice h de Scimago más reciente de la fuente. Con un valor, trae
+  las fuentes con índice h mayor o igual a ese valor; con dos, usa el menor y
+  el mayor como límites. Solo enteros: otro formato responde `400`. Ejemplo:
+  `50,200`.
+</ParamField>
+
+<ParamField query="subjects" type="string">
+  Nombre exacto de un área de conocimiento de Scimago, DOAJ (LCC) o Publindex,
+  sin distinguir mayúsculas. Varios nombres se separan con coma sin espacio:
+  las comas seguidas de espacio son parte del nombre. Ejemplo:
+  `Ecology,Ecology, Evolution, Behavior and Systematics`. Los nombres válidos
+  salen de [Filtros disponibles de fuentes](/api-reference/search/sources-filters).
+</ParamField>
+
+<Info>
+  `h_index_range`, `subjects` y el orden `h` están en el entorno de desarrollo
+  (`https://api.dev.impactu.colav.co`) y todavía no en producción.
+</Info>
 
 <Note>
   Si no envías `max`, `page` ni `sort`, se aplican `max=10`, `page=1` y
@@ -122,8 +143,10 @@ Todos los filtros aceptan varios valores separados por coma.
       Historial de clasificaciones (Scimago, Publindex y otras) con su vigencia
       (`from_date`, `to_date`).
     </ResponseField>
-    <ResponseField name="open_access_status" type="string | null">
-      Ruta de acceso abierto (`diamond`, `gold`, `hybrid`, `closed`).
+    <ResponseField name="open_access_status" type="object | null">
+      Ruta de acceso abierto: `value` (`diamond`, `gold`, `hybrid`, `closed`)
+      y `source`, la fuente del dato (por ejemplo `doaj`). En producción
+      todavía llega como texto (`"gold"`).
     </ResponseField>
     <ResponseField name="open_access_start_year" type="integer | null">
       Año desde el que es de acceso abierto.

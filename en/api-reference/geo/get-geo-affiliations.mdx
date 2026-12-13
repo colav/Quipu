@@ -1,23 +1,29 @@
 ---
 title: "Affiliations of a geographic entity"
 api: "GET https://api.impactu.colav.co/geo/{geo_type}/{geo_id}/affiliations"
-description: "Returns the institutions and research groups associated with a department or city."
+description: "Returns the institutions and research groups associated with a country, department or city."
 ---
 
 ## Path parameters
 
 <ParamField path="geo_type" type="string" required>
-  Geographic entity type. Allowed values: `state` or `city`.
+  Geographic entity type. Allowed values: `country`, `state` or `city`.
 </ParamField>
 
 <ParamField path="geo_id" type="string" required>
-  DANE code of the entity. Examples: `05` for Antioquia, `05001` for
-  Medellín.
+  Identifier of the entity: ISO alpha-3 code for countries (`COL`) and DANE
+  code in Colombia (`05` for Antioquia, `05001` for Medellín). See [Get a
+  geographic entity](/en/api-reference/geo/get-geo).
 </ParamField>
+
+<Info>
+  The `country` type is on the development server
+  (`https://api.dev.impactu.colav.co`) and not yet in production.
+</Info>
 
 ## Response
 
-The response is not wrapped in `data`. If the entity doesn't exist, the response is `200` with empty lists.
+The response is not wrapped in `data`. If the entity doesn't exist, the response is `404`.
 
 <ResponseField name="institutions" type="object[]">
   Institutions associated with the entity. Each item contains `id` and `name`.
@@ -27,9 +33,14 @@ The response is not wrapped in `data`. If the entity doesn't exist, the response
   Associated research groups. Each item contains `id` and `name`.
 </ResponseField>
 
+<ResponseField name="states" type="object[]">
+  Only with `country`: the country's departments or states. Each item contains
+  `id` and `name`.
+</ResponseField>
+
 <ResponseField name="cities" type="object[]">
-  Only with `state`: the department's cities. Each item contains `id` and
-  `name`.
+  With `state` and `country`: the cities of the department or country. Each
+  item contains `id` and `name`.
 </ResponseField>
 
 <ResponseExample>
@@ -46,5 +57,18 @@ The response is not wrapped in `data`. If the entity doesn't exist, the response
   "institutions": [{"id": "example-institution-id", "name": "Universidad Ejemplo"}],
   "groups": [{"id": "COL0000001", "name": "Grupo de Investigación Ejemplo"}]
 }
+```
+
+```json 200 — Country
+{
+  "institutions": [{"id": "example-institution-id", "name": "Universidad Ejemplo"}],
+  "groups": [{"id": "COL0000001", "name": "Grupo de Investigación Ejemplo"}],
+  "states": [{"id": "05", "name": "Antioquia"}],
+  "cities": [{"id": "05001", "name": "Medellín"}]
+}
+```
+
+```json 404
+{"error": "The geolocation with id 99 does not exist."}
 ```
 </ResponseExample>

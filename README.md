@@ -38,6 +38,7 @@ Está construida con [Mintlify](https://mintlify.com) y escrita **a mano en MDX*
 | **Usuarios**               | ✅ Documentado | 9         | —           |
 | **Submit**                 | ✅ Documentado | 4         | —           |
 | **Observatorios**          | ✅ Documentado | 2         | —           |
+| **Datos abiertos**         | ✅ Documentado | 9         | —           |
 | **Sistema**                | ✅ Documentado | 3         | —           |
 
 ### 🔍 Endpoints del grupo Search
@@ -117,6 +118,28 @@ El `work_id` es el primer identificador externo del producto (DOI, OpenAlex, Sci
 | Datos de un tablero                | `GET /observatories/{slug}/boards/{board}/bundle` |
 | Fechas de corte de un observatorio | `GET /observatories/{slug}/cut`                   |
 
+El observatorio que existe hoy es `atlas-udea` (el slug anterior, `vri-udea`, sigue funcionando). Sus tableros son `1`, `2`, `3` y `agendas`.
+
+### 📊 Endpoints del grupo Datos abiertos
+
+El visor de tablas lee la copia relacional de ImpactU en ClickHouse y tiene sus propias convenciones (parámetros en español, límites por visitante, descarga CSV). Está en `api.dev.impactu.colav.co` y todavía no en producción, así que sus páginas apuntan a esa URL. Ver la [introducción del grupo](https://help.impactu.colav.co/api-reference/datos/introduction).
+
+| Página                          | Endpoint                        |
+| ------------------------------- | ------------------------------- |
+| Versión de los datos            | `GET /datos/version`            |
+| Catálogo del visor              | `GET /datos/catalogo`           |
+| Filas de un tema                | `GET /datos/{tema}`             |
+| Conteos de un tema              | `GET /datos/{tema}/conteos`     |
+| Sugerencias para los buscadores | `GET /datos/{tema}/sugerir`     |
+| Detalle de un registro          | `GET /datos/{tema}/detalle`     |
+| Descargar en CSV                | `GET /datos/{tema}/csv`         |
+| Estimar una descarga            | `GET /datos/{tema}/csv/estimar` |
+| Archivos de una consulta        | `GET /datos/{tema}/descargas`   |
+
+### 🚧 Cambios que todavía no están en producción
+
+Las páginas marcan con un aviso «todavía no en producción» lo que ya está en `api.dev.impactu.colav.co` pero no en `api.impactu.colav.co`: el grupo `/datos`, el tablero `agendas`, el tipo geográfico `country`, los filtros `h_index_range` y `subjects` y el orden `h` de las fuentes, el nuevo `open_access_status` de las fuentes, los campos nuevos de las patentes, la vista `summary` de un producto y los productos de una afiliación que incluyen los de sus dependencias. Cuando quyca se despliegue en producción, busca esa frase (`todavía no en producción` y, en inglés, `not yet in production`) y quita los avisos.
+
 ## 📁 Estructura del repositorio
 
 ```
@@ -142,6 +165,7 @@ Quipu/
 │   ├── users/                       # Administración de usuarios y API Key
 │   ├── submit/                      # Carga de archivos (Staff, CIARP, SCIENTI, proyectos)
 │   ├── observatory/                 # Tableros de observatorios (bundle y fechas de corte)
+│   ├── datos/                       # Datos abiertos: visor de tablas sobre la copia relacional (ClickHouse)
 │   └── system/                      # ping, info y calidad de datos
 ├── guides/                          # Guías transversales (filtros, autoría)
 ├── en/                              # Versión en inglés: index.mdx, guides/ y api-reference/ con la misma estructura
@@ -156,7 +180,9 @@ Quipu/
 │   ├── fields-param.mdx             # Parámetro fields de los listados de productos
 │   ├── filters-note.mdx             # Nota sobre filtros con varios valores
 │   ├── sort-alphabetical.mdx        # Parámetro sort alfabético
-│   └── entity-meta.mdx              # Objeto meta de los detalles de una entidad
+│   ├── entity-meta.mdx              # Objeto meta de los detalles de una entidad
+│   ├── datos-environment.mdx        # Aviso de entorno de las páginas de /datos
+│   └── datos-filter-params.mdx      # Filtros por columna de /datos
 ├── scripts/                         # Scripts de automatización
 │   ├── validate_docs.py             # Valida completitud de docs.json
 │   ├── generate_examples.py         # Regenera los ejemplos de respuesta desde la API

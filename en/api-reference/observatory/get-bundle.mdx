@@ -13,18 +13,25 @@ description: "Returns in a single JSON all the data a board of an observatory ne
 ## Path parameters
 
 <ParamField path="slug" type="string" required>
-  Observatory. Only `vri-udea` exists today, that of the Vice-Rectorate for
-  Research of the Universidad de Antioquia.
+  Observatory. Only `atlas-udea` exists today, that of the Vice-Rectorate for
+  Research of the Universidad de Antioquia. The previous slug, `vri-udea`,
+  still answers the same.
 </ParamField>
 
-<ParamField path="board" type="integer" required>
-  Board: `1` (Masa crítica temática), `2` (Colaboración, redes y hélices) or
-  `3` (Capacidades de base UdeA).
+<ParamField path="board" type="string" required>
+  Board: `1` (Masa crítica temática), `2` (Colaboración, redes y hélices),
+  `3` (Capacidades de base UdeA) or `agendas` (Agendas y capacidades). Any
+  other value, such as `4`, returns `404`.
 </ParamField>
+
+<Info>
+  The `agendas` board is on the development server
+  (`https://api.dev.impactu.colav.co`) and not yet in production.
+</Info>
 
 ## Caching and compression
 
-The response weighs between 5.8 and 8.3 MB uncompressed, and about 1.3 MB with gzip.
+The response of boards `1` to `3` weighs between 5.8 and 8.3 MB uncompressed, and about 1.3 MB with gzip; that of `agendas`, about 5.5 MB uncompressed.
 
 - **`ETag`:** the response carries an `ETag` that only changes with each data load, for example `"20261107-c550a33072f7"`. Send it in `If-None-Match`: if the data did not change, the response is `304` with no body.
 - **gzip:** with `Accept-Encoding: gzip` the body comes compressed (`Content-Encoding: gzip`).
@@ -39,6 +46,7 @@ A JSON object with the tables of the board. The keys depend on the board; there 
 | `1` | `meta`, `topics`, `facs`, `deps`, `deps_fac`, `cens`, `groups`, `ejes`, `facts`, `pies`, `subregiones`, `actores`, `obs`, `ods`, `agendas` |
 | `2` | `tipos`, `sectors`, `sectorsEs`, `subfields`, `sfField`, `fields`, `facs`, `deps`, `deps_fac`, `countries`, `regions`, `depts`, `groups`, `centros`, `insts`, `subregs`, `works`, `projects`, `thesaurus`, `patentes`, `registro_grupos`, `metas`, `doms`, `graph`, `ext` |
 | `3` | `doms`, `fields`, `subs`, `sub_meta`, `tops`, `top_meta`, `facs`, `deps`, `deps_fac`, `groups`, `centros`, `agendas`, `agendas_all`, `tipos`, `tesis_sub`, `ambitos`, `inst`, `P`, `A`, `age_bins`, `proj`, `creacion`, `metas`, `talent`, `artes`, `pi`, `registro_grupos`, `ext` |
+| `agendas` | `meta`, `rules`, `docs`, `temas`, `ejes`, `facts`, `topics`, `facs`, `deps`, `deps_fac`, `cens`, `subregiones`, `ref_1025`, `inst_lider`, `ref_nacional`, `areas`, `groups` |
 
 <ResponseExample>
 ```json 200 — board 1 (trimmed)

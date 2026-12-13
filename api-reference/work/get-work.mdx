@@ -39,6 +39,8 @@ El identificador de un producto es el primero de estos identificadores externos 
 
 <ViewParam />
 
+En este endpoint, `view=summary` devuelve los mismos campos que `full` y solo recorta la lista de autores a los 10 primeros; `authors_count` sigue siendo el total. Los autores son lo que hace pesado un producto: uno con 4.909 autores ocupa 8,7 MB. Este comportamiento está en el entorno de desarrollo (`https://api.dev.impactu.colav.co`); en producción, `summary` todavía devuelve solo los campos principales.
+
 No recibe parámetros de paginación ni de filtro.
 
 ## Respuesta
@@ -131,7 +133,8 @@ No recibe parámetros de paginación ni de filtro.
     </ResponseField>
     <ResponseField name="open_access" type="object">
       Estado de acceso abierto: `is_open_access`, `open_access_status`,
-      `url` y `has_repository_fulltext`.
+      `url` y `has_repository_fulltext`. `open_access_status` llega en `null`
+      cuando no hay información.
     </ResponseField>
     <ResponseField name="apc" type="object">
       Información de APC: `charges`, `currency` y `paid`.

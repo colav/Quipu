@@ -1,0 +1,84 @@
+---
+title: "Theme counts"
+api: "GET https://api.dev.impactu.colav.co/datos/{tema}/conteos"
+description: "Counts how many records of a theme have each value of one or more columns, with the same filters as the rows."
+---
+
+import DatosEnvironment from "/snippets/en/datos-environment.mdx";
+import DatosFilterParams from "/snippets/en/datos-filter-params.mdx";
+
+<DatosEnvironment />
+
+## Path parameters
+
+<ParamField path="tema" type="string" required>
+  Theme: `productos`, `personas`, `afiliaciones`, `fuentes`, `proyectos`,
+  `patentes`, `topicos` or `eventos`.
+</ParamField>
+
+## Query parameters
+
+<ParamField query="by" type="string" required>
+  Column to count, or up to 6 comma-separated. Only those the catalogue marks
+  with `facetas: true`. Example: `year_published,oa_status`.
+</ParamField>
+
+<DatosFilterParams />
+
+The counts of a column apply every filter **except those of that same column**: that way you see the other options of the column while it is filtered.
+
+## Response
+
+With a single column in `by`:
+
+<ResponseField name="by" type="string">
+  Column counted.
+</ResponseField>
+
+<ResponseField name="groups" type="object[]">
+  One group per value, from highest to lowest (`value`, `count`). The group
+  with `value: null` is "Sin información" (no information). In columns with a
+  single value per record, the groups add up to the total; in `lista`
+  columns, a record counts in each of its values. Columns with `valores` carry
+  the code, not the label.
+</ResponseField>
+
+<ResponseField name="truncado" type="boolean">
+  `true` if the column has more than 1,000 values: only the first 1,000 come.
+</ResponseField>
+
+With several columns, the response is `{"facetas": {"<columna>": {"groups": [...], "truncado": false}}}`.
+
+Some columns only serve to filter and count, and do not come in the rows, such as the type of an affiliation. Their counts say how many distinct records have each value.
+
+<ResponseExample>
+```json 200 — by=oa_status&year_published=2023
+{
+  "by": "oa_status",
+  "groups": [
+    {"count": 67884, "value": null},
+    {"count": 15245, "value": "diamond"},
+    {"count": 10194, "value": "unknown"},
+    {"count": 8231, "value": "green"},
+    {"count": 8157, "value": "closed"},
+    {"count": 7576, "value": "gold"},
+    {"count": 4329, "value": "hybrid"},
+    {"count": 2277, "value": "bronze"}
+  ],
+  "truncado": false
+}
+```
+
+```json 200 — by=year_published,oa_status&year_published=2023 (trimmed)
+{
+  "facetas": {
+    "oa_status": {"groups": [{"count": 67884, "value": null}, {"count": 15245, "value": "diamond"}], "truncado": false},
+    "year_published": {"groups": [{"count": 346286, "value": null}, {"count": 195550, "value": 2018}], "truncado": false}
+  }
+}
+```
+
+```json 400
+{"error": "'by' debe ser una columna con conteos.", "tipo": "validacion"}
+```
+</ResponseExample>

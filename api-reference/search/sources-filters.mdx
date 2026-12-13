@@ -42,9 +42,25 @@ Todos son opcionales y funcionan igual que en [Buscar fuentes](/api-reference/se
 </ParamField>
 
 <ParamField query="topics" type="string">
-  Tópicos de OpenAlex. Usa el `value` devuelto (URL). Solo acepta tópicos, no
-  dominios, áreas ni subáreas.
+  Tópicos, dominios, áreas o subáreas de OpenAlex. Usa el `value` devuelto
+  (URL).
 </ParamField>
+
+<ParamField query="h_index_range" type="string">
+  Índice h de Scimago más reciente: mínimo, o mínimo y máximo separados por
+  coma. Ejemplo: `50,200`.
+</ParamField>
+
+<ParamField query="subjects" type="string">
+  Áreas de conocimiento. Usa el `value` devuelto; varios nombres se separan con
+  coma sin espacio.
+</ParamField>
+
+<Info>
+  `h_index_range` y `subjects`, como filtros y como campos de la respuesta,
+  están en el entorno de desarrollo (`https://api.dev.impactu.colav.co`) y
+  todavía no en producción.
+</Info>
 
 ## Respuesta
 
@@ -77,9 +93,10 @@ La respuesta es un objeto con un campo por filtro.
   `source_types`.
 </ResponseField>
 
-<ResponseField name="topics" type="object[]">
-  Tópicos de OpenAlex disponibles. El `value` es la URL del tópico. Misma
-  estructura que `source_types`.
+<ResponseField name="subjects" type="object[]">
+  Áreas de conocimiento de Scimago, DOAJ (LCC) y Publindex, de la más a la
+  menos frecuente. El `value` es el nombre del área. Misma estructura que
+  `source_types`.
 </ResponseField>
 
 ### Rangos
@@ -108,7 +125,26 @@ La respuesta es un objeto con un campo por filtro.
   </Expandable>
 </ResponseField>
 
-### Árbol de opciones
+<ResponseField name="h_index_range" type="object">
+  Rango del índice h de Scimago más reciente de las fuentes.
+  <Expandable title="propiedades">
+    <ResponseField name="min_h_index" type="integer">
+      Índice h mínimo.
+    </ResponseField>
+    <ResponseField name="max_h_index" type="integer">
+      Índice h máximo.
+    </ResponseField>
+  </Expandable>
+</ResponseField>
+
+### Árboles de opciones
+
+<ResponseField name="topics" type="object[]">
+  Tópicos de OpenAlex en árbol: dominio › área › subárea › tópico, con la misma
+  estructura de nodos que `status`. El `value` es la URL de OpenAlex del nodo.
+  Cada nodo cuenta las fuentes que lo tienen; como una fuente tiene varios
+  tópicos, el conteo de un nodo no es la suma de sus hijos.
+</ResponseField>
 
 <ResponseField name="status" type="object[]">
   Ruta de acceso abierto. El nodo `open` (Abierto) agrupa `diamond`, `gold` y
@@ -138,7 +174,30 @@ La respuesta es un objeto con un campo por filtro.
   "scimago_quartiles": [{"count": 33978, "title": "Sin cuartil", "value": "-"}],
   "source_types": [{"count": 257907, "title": "Revista", "value": "journal"}],
   "status": [{"count": 282451, "title": "Cerrado", "value": "closed"}],
-  "topics": [{"count": 1662, "title": "Business, Innovation, and Economy", "value": "https://openalex.org/T13255"}]
+  "topics": [
+    {
+      "children": [
+        {
+          "children": [
+            {
+              "children": [
+                {"children": [], "count": 1078, "title": "Conflict, Peace, and Violence in Colombia", "value": "https://openalex.org/T12936"}
+              ],
+              "count": 5060,
+              "title": "Sociology and Political Science",
+              "value": "https://openalex.org/subfields/3312"
+            }
+          ],
+          "count": 11613,
+          "title": "Social Sciences",
+          "value": "https://openalex.org/fields/33"
+        }
+      ],
+      "count": 17253,
+      "title": "Social Sciences",
+      "value": "https://openalex.org/domains/2"
+    }
+  ]
 }
 ```
 

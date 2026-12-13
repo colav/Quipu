@@ -64,8 +64,10 @@ import EntityMeta from "/snippets/entity-meta.mdx";
     <ResponseField name="apc" type="object">
       Información de APC: `charges` (monto), `currency` y `paid`.
     </ResponseField>
-    <ResponseField name="open_access_status" type="string | null">
-      Estado de acceso abierto (`diamond`, `gold`, `hybrid`, `closed`…).
+    <ResponseField name="open_access_status" type="object | null">
+      Estado de acceso abierto: `value` (`diamond`, `gold`, `hybrid`,
+      `closed`…) y `source`, la fuente del dato (por ejemplo `doaj`). En
+      producción todavía llega como texto (`"diamond"`).
     </ResponseField>
     <ResponseField name="open_access_start_year" type="integer | null">
       Año desde el que la fuente es de acceso abierto.

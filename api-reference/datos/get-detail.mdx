@@ -1,0 +1,104 @@
+---
+title: "Detalle de un registro"
+api: "GET https://api.dev.impactu.colav.co/datos/{tema}/detalle"
+description: "Devuelve un registro de un tema con todas sus columnas y sus tablas relacionadas (títulos, autores, tipos, identificadores…)."
+---
+
+import DatosEnvironment from "/snippets/datos-environment.mdx";
+
+<DatosEnvironment />
+
+## Parámetros de ruta
+
+<ParamField path="tema" type="string" required>
+  Tema: `productos`, `personas`, `afiliaciones`, `fuentes`, `proyectos`,
+  `patentes`, `topicos` o `eventos`.
+</ParamField>
+
+## Parámetros de consulta
+
+<ParamField query="id" type="string" required>
+  Valor de la clave del registro (`work_id`, `person_id`…), codificado en la
+  URL. Es el único parámetro que acepta: otro responde `400`.
+</ParamField>
+
+## Respuesta
+
+<ResponseField name="data" type="object">
+  La fila del registro, con `title` y todas las columnas propias del tema.
+</ResponseField>
+
+<ResponseField name="detalle" type="object">
+  Una lista por cada tabla relacionada que el catálogo lista en `detalle` del
+  tema, con su nombre como clave (`work_authors`, `project_groups`…). Cada
+  tabla trae como máximo 500 filas, o el tope `max_filas` del catálogo.
+</ResponseField>
+
+<ResponseField name="truncado" type="object">
+  Solo si alguna tabla tiene más filas que el tope: por cada una, `total` y
+  `mostradas`. Para todas las filas, usa la [descarga
+  CSV](/api-reference/datos/get-csv) con `tabla=`.
+</ResponseField>
+
+<ResponseField name="meta" type="object">
+  `load_id` de la carga de datos.
+</ResponseField>
+
+Para proteger los datos personales, de los identificadores externos solo salen las fuentes permitidas (por ejemplo ORCID, OpenAlex o Scienti en las personas), de las instituciones sale el NIT solo si tiene forma de persona jurídica y en los nombres de personas se omiten los números largos. En Productos y Patentes, el resumen (`work_abstracts`, `patent_abstracts`) se reconstruye a partir de su índice invertido; esas dos tablas no se pueden descargar en CSV.
+
+El detalle no se guarda en caché: cada consulta cuenta para el límite del visitante.
+
+<ResponseExample>
+```json 200 — tema proyectos (una fila por tabla)
+{
+  "data": {
+    "abstract": "La problemática del acceso al agua potable en la Fundación Altos del Cabo…",
+    "author_count": 1,
+    "data_sources": ["minciencias", "scienti_entity_graph"],
+    "date_end": null,
+    "date_init": "2026-01-01",
+    "primary_topic_id": "T11119",
+    "primary_topic_score": 0.9820780158042908,
+    "project_id": "002fca0638a2e96f30eba0a6fe55c6b70554cf082058937159b03c6ec0f09bc4",
+    "title": "Tecnología adaptativa de filtración y almacenamiento de agua lluvia en viviendas…",
+    "year_end": null,
+    "year_init": 2026
+  },
+  "detalle": {
+    "project_authors": [{"full_name": "María Ejemplo García", "person_id": "0000000001", "position": 1, "role": null}],
+    "project_external_urls": [{"source": "minciencias", "url": "https://scienti.minciencias.gov.co/cvlac/visualizador/generarCurriculoCv.do?cod_rh=0000000001"}],
+    "project_groups": [{"group_id": "COL0000001", "name": "Grupo de Investigación Ejemplo"}],
+    "project_titles": [{"lang": "", "source": "minciencias", "title": "Tecnología adaptativa de filtración y almacenamiento de agua lluvia en viviendas…"}],
+    "project_topics": [
+      {
+        "domain_name": "Physical Sciences",
+        "field_name": "Environmental Science",
+        "is_primary": true,
+        "name": "Urban Stormwater Management Solutions",
+        "score": 0.9820780158042908,
+        "topic_id": "T11119"
+      }
+    ],
+    "project_types": [{"class": null, "code": null, "level": null, "parent": null, "source": "impactu", "type": "Proyecto"}]
+  },
+  "meta": {"load_id": "kahi_20261210_200858"}
+}
+```
+
+```json 200 — tabla recortada
+{
+  "data": {"work_id": "…", "title": "…"},
+  "detalle": {"work_authors": [{"position": 1, "full_name": "María Ejemplo García", "person_id": "0000000001", "role": null}]},
+  "truncado": {"work_authors": {"total": 4999, "mostradas": 500}},
+  "meta": {"load_id": "kahi_20261210_200858"}
+}
+```
+
+```json 404
+{"error": "No hay un registro con ese id.", "tipo": "validacion"}
+```
+
+```json 400
+{"error": "Falta el parámetro 'id' o no es válido.", "tipo": "validacion"}
+```
+</ResponseExample>

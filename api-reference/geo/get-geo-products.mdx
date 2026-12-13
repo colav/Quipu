@@ -1,7 +1,7 @@
 ---
 title: "Productos de una entidad geográfica"
 api: "GET https://api.impactu.colav.co/geo/{geo_type}/{geo_id}/research/products"
-description: "Devuelve los productos bibliográficos asociados a un departamento o ciudad, con paginación y ordenamiento."
+description: "Devuelve los productos bibliográficos asociados a un país, departamento o ciudad, con paginación y ordenamiento."
 ---
 
 import PaginationParams from "/snippets/pagination-params.mdx";
@@ -14,13 +14,19 @@ import WorksListResponse from "/snippets/works-list-response.mdx";
 ## Parámetros de ruta
 
 <ParamField path="geo_type" type="string" required>
-  Tipo de entidad geográfica. Valores permitidos: `state` o `city`.
+  Tipo de entidad geográfica. Valores permitidos: `country`, `state` o `city`.
 </ParamField>
 
 <ParamField path="geo_id" type="string" required>
-  Código DANE de la entidad. Ejemplos: `05` para Antioquia, `05001` para
-  Medellín.
+  Identificador de la entidad: código ISO alpha-3 en los países (`COL`) y
+  código DANE en Colombia (`05` para Antioquia, `05001` para Medellín). Ver
+  [Obtener entidad geográfica](/api-reference/geo/get-geo).
 </ParamField>
+
+<Info>
+  El tipo `country` está en el entorno de desarrollo
+  (`https://api.dev.impactu.colav.co`) y todavía no en producción.
+</Info>
 
 ## Parámetros de consulta
 

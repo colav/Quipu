@@ -1,7 +1,7 @@
 ---
 title: "Buscar entidades geográficas"
 api: "GET https://api.impactu.colav.co/search/geo/{geo_type}"
-description: "Búsqueda paginada de ciudades y departamentos de Colombia."
+description: "Búsqueda paginada de países, departamentos y ciudades."
 ---
 
 import PaginationParams from "/snippets/pagination-params.mdx";
@@ -10,14 +10,19 @@ import MetaResponse from "/snippets/meta-response.mdx";
 ## Parámetros de ruta
 
 <ParamField path="geo_type" type="string" required>
-  Tipo de entidad geográfica: `city` (ciudades) o `state` (departamentos).
-  Cualquier otro valor responde con error 400.
+  Tipo de entidad geográfica: `country` (países), `state` (departamentos y
+  estados) o `city` (ciudades). Cualquier otro valor responde con error 400.
 </ParamField>
+
+<Info>
+  El tipo `country` está en el entorno de desarrollo
+  (`https://api.dev.impactu.colav.co`) y todavía no en producción.
+</Info>
 
 ## Parámetros de consulta
 
 <ParamField query="keywords" type="string">
-  Texto de búsqueda (nombre de la ciudad o del departamento).
+  Texto de búsqueda (nombre del país, del departamento o de la ciudad).
 </ParamField>
 
 <PaginationParams />
@@ -38,13 +43,15 @@ La estructura cambia según `geo_type`. Los campos comunes son:
   Lista de entidades geográficas.
   <Expandable title="propiedades de cada entidad">
     <ResponseField name="id" type="string">
-      Identificador (código DANE).
+      Identificador: código ISO 3166-1 alpha-3 en los países (`COL`), código
+      DANE en los departamentos y ciudades de Colombia, y QID de Wikidata en
+      los estados de otros países (`Q99`).
     </ResponseField>
     <ResponseField name="name" type="string">
       Nombre.
     </ResponseField>
     <ResponseField name="type" type="string">
-      `city` o `state`.
+      `country`, `state` o `city`.
     </ResponseField>
     <ResponseField name="country" type="string">
       País.
@@ -80,7 +87,10 @@ La estructura cambia según `geo_type`. Los campos comunes son:
       Solo con `city`: longitud.
     </ResponseField>
     <ResponseField name="cities_count" type="integer">
-      Solo con `state`: cantidad de ciudades.
+      Con `state` y `country`: cantidad de ciudades.
+    </ResponseField>
+    <ResponseField name="states_count" type="integer">
+      Solo con `country`: cantidad de departamentos o estados.
     </ResponseField>
   </Expandable>
 </ResponseField>

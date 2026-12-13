@@ -1,0 +1,43 @@
+---
+title: "Data version"
+api: "GET https://api.dev.impactu.colav.co/datos/version"
+description: "Returns the data load the table viewer serves, with its cutoff and publication dates."
+---
+
+import DatosEnvironment from "/snippets/en/datos-environment.mdx";
+
+<DatosEnvironment />
+
+It takes no parameters. The API checks the version again every 5 minutes, so a new load shows up within that time. The answers of the other `/datos` endpoints are cached per load: when `load_id` changes, queries are computed again.
+
+## Response
+
+The response is not wrapped in `data`.
+
+<ResponseField name="load_id" type="string">
+  Load identifier, with the date and time it was generated
+  (`kahi_YYYYMMDD_HHMMSS`). The other endpoints repeat it in `meta.load_id`.
+</ResponseField>
+
+<ResponseField name="fecha_corte" type="string | null">
+  Cutoff date of the data (`YYYY-MM-DD`). It is the date of the license
+  attribution and the one in the names of the CSV files.
+</ResponseField>
+
+<ResponseField name="fecha_publicacion" type="string">
+  Publication date and time of the load, in ISO 8601 UTC.
+</ResponseField>
+
+<ResponseExample>
+```json 200
+{"fecha_corte": "2026-11-20", "fecha_publicacion": "2026-12-11T01:46:49Z", "load_id": "kahi_20261210_200858"}
+```
+
+```json 503 — no data loaded
+{"error": "Todavía no hay datos cargados.", "tipo": "servidor"}
+```
+
+```json 503 — service not configured
+{"error": "El visor de datos no está configurado.", "tipo": "servidor"}
+```
+</ResponseExample>

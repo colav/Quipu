@@ -1,0 +1,200 @@
+---
+title: "Archivos de una consulta"
+api: "GET https://api.dev.impactu.colav.co/datos/{tema}/descargas"
+description: "Lista todos los archivos CSV de una consulta (el del tema y los de sus tablas relacionadas), partidos por años si no caben en una descarga, con scripts para Excel, Power BI y Python."
+---
+
+import DatosEnvironment from "/snippets/datos-environment.mdx";
+import DatosFilterParams from "/snippets/datos-filter-params.mdx";
+
+<DatosEnvironment />
+
+Recibe los mismos filtros, `sort` y `fields` que [Filas de un tema](/api-reference/datos/get-rows); `page` y `max` se ignoran. La primera consulta, en frío, puede tardar entre 10 y 15 segundos; después responde desde la caché.
+
+## Parámetros de ruta
+
+<ParamField path="tema" type="string" required>
+  Tema: `productos`, `personas`, `afiliaciones`, `fuentes`, `proyectos`,
+  `patentes`, `topicos` o `eventos`.
+</ParamField>
+
+## Parámetros de consulta
+
+<ParamField query="tablas" type="string">
+  Solo estos archivos, separados por coma: el del tema se llama como su tabla
+  (por ejemplo `works`) y los demás como las tablas relacionadas descargables
+  (`work_authors`…). Los scripts cargan solo esos archivos. Sin `tablas` vienen
+  todos. Una tabla que no existe o que no es descargable responde `400`, y
+  también enviar `tablas` dos veces.
+</ParamField>
+
+<ParamField query="fields" type="string">
+  Columnas del archivo del tema.
+</ParamField>
+
+<ParamField query="sort" type="string">
+  Orden de las filas del archivo del tema.
+</ParamField>
+
+<DatosFilterParams />
+
+## Partes
+
+Un archivo que cabe en los topes de descarga (filas y bytes) trae **una sola parte**. Si no cabe, se parte por el año del tema (`year_published` en Productos, `year_init` en Proyectos y `year_filed` en Patentes) en rangos consecutivos que sí caben, más una parte «sin año» (`year_published=__null__`). La suma de las filas de las partes es el total del archivo, y cada tabla relacionada se parte por su cuenta.
+
+Los temas sin año (Personas, Afiliaciones, Fuentes, Tópicos y Eventos) no se parten: si el archivo se pasa de los topes, `partes` llega vacío y `sugerencia` pide más filtros. Una parte con `excede: true` es un solo año que sigue pasando el tope: agrega otro filtro.
+
+## Respuesta
+
+La respuesta no está envuelta en `data`.
+
+<ResponseField name="tema" type="string">
+  Tema consultado.
+</ResponseField>
+
+<ResponseField name="filtros" type="object">
+  Parámetros de la consulta, cada uno con su lista de valores.
+</ResponseField>
+
+<ResponseField name="load_id" type="string">
+  Carga de datos.
+</ResponseField>
+
+<ResponseField name="fecha_corte" type="string">
+  Fecha de corte de los datos.
+</ResponseField>
+
+<ResponseField name="licencia" type="object">
+  Licencia (`nombre`, `url`, `aviso_sensibles`) y `atribucion`, con la fecha de
+  corte ya puesta.
+</ResponseField>
+
+<ResponseField name="diccionario_url" type="string">
+  Diccionario de datos, con la descripción de cada tabla y columna.
+</ResponseField>
+
+<ResponseField name="archivos" type="object[]">
+  Un archivo por tabla.
+  <Expandable title="propiedades de cada archivo">
+    <ResponseField name="tabla" type="string">
+      Tabla del archivo (`works`, `work_authors`…).
+    </ResponseField>
+    <ResponseField name="etiqueta" type="string">
+      Nombre para mostrar.
+    </ResponseField>
+    <ResponseField name="clave_padre" type="string | null">
+      Columna que une el archivo con el del tema; `null` en el del tema.
+    </ResponseField>
+    <ResponseField name="columnas" type="object[]">
+      Columnas del archivo (`col`, `etiqueta`, `tipo`).
+    </ResponseField>
+    <ResponseField name="filas" type="integer">
+      Filas del archivo.
+    </ResponseField>
+    <ResponseField name="bytes_estimados" type="integer">
+      Tamaño estimado sin comprimir.
+    </ResponseField>
+    <ResponseField name="partes" type="object[]">
+      Partes del archivo: `desde` y `hasta` (años; `null` si no se parte),
+      `filas`, `bytes_estimados`, `url_csv` y `url_csv_excel` (la misma con
+      `sep=punto_y_coma`), ya absolutas. La parte sin año lleva `sin_anio:
+      true` y la que no cabe, `excede: true`.
+    </ResponseField>
+    <ResponseField name="sugerencia" type="string">
+      Solo cuando `partes` llega vacío: qué hacer para que el archivo quepa.
+    </ResponseField>
+    <ResponseField name="script_power_query" type="string | null">
+      Script M que carga solo este archivo.
+    </ResponseField>
+  </Expandable>
+</ResponseField>
+
+<ResponseField name="relaciones" type="object[]">
+  Cómo se unen los archivos entre sí y con otros temas (`desde`, `hacia`,
+  `cardinalidad`), por ejemplo `project_authors.project_id` →
+  `proyectos.project_id`.
+</ResponseField>
+
+<ResponseField name="power_query" type="string">
+  Script M para «Consulta en blanco › Editor avanzado» de Excel o Power BI, que
+  carga todos los archivos.
+</ResponseField>
+
+<ResponseField name="python" type="string">
+  Script equivalente con `requests` y `pandas`.
+</ResponseField>
+
+<ResponseExample>
+```json 200 — proyectos?year_init=2020&tablas=projects,project_authors (recortado)
+{
+  "archivos": [
+    {
+      "bytes_estimados": 31803365,
+      "clave_padre": null,
+      "columnas": [
+        {"col": "project_id", "etiqueta": "ID ImpactU", "tipo": "id"},
+        {"col": "title", "etiqueta": "Título", "tipo": "texto"}
+      ],
+      "etiqueta": "Proyectos",
+      "filas": 28367,
+      "partes": [
+        {
+          "bytes_estimados": 31803365,
+          "desde": null,
+          "filas": 28367,
+          "hasta": null,
+          "url_csv": "https://api.dev.impactu.colav.co/datos/proyectos/csv?year_init=2020",
+          "url_csv_excel": "https://api.dev.impactu.colav.co/datos/proyectos/csv?year_init=2020&sep=punto_y_coma"
+        }
+      ],
+      "script_power_query": "let\n    Cargar = (urls as list, tipos as list) as table => …",
+      "tabla": "projects"
+    },
+    {
+      "bytes_estimados": 3677323,
+      "clave_padre": "project_id",
+      "columnas": [
+        {"col": "project_id", "etiqueta": "ID ImpactU", "tipo": "id"},
+        {"col": "position", "etiqueta": "Orden", "tipo": "entero"}
+      ],
+      "etiqueta": "Autores",
+      "filas": 34082,
+      "partes": [
+        {
+          "bytes_estimados": 3677323,
+          "desde": null,
+          "filas": 34082,
+          "hasta": null,
+          "url_csv": "https://api.dev.impactu.colav.co/datos/proyectos/csv?year_init=2020&tabla=project_authors",
+          "url_csv_excel": "https://api.dev.impactu.colav.co/datos/proyectos/csv?year_init=2020&tabla=project_authors&sep=punto_y_coma"
+        }
+      ],
+      "script_power_query": "let\n    Cargar = (urls as list, tipos as list) as table => …",
+      "tabla": "project_authors"
+    }
+  ],
+  "diccionario_url": "https://github.com/colav/impactu/tree/main/doc/datos/diccionario",
+  "fecha_corte": "2026-11-20",
+  "filtros": {"year_init": ["2020"]},
+  "licencia": {
+    "atribucion": "Datos de ImpactU, CoLaV – Universidad de Antioquia, CC BY 4.0, versión de los datos 2026-11-20",
+    "aviso_sensibles": "ImpactU no publica datos personales sensibles, como documentos de identidad o datos de contacto.",
+    "nombre": "CC BY 4.0",
+    "url": "https://creativecommons.org/licenses/by/4.0/deed.es"
+  },
+  "load_id": "kahi_20261210_200858",
+  "power_query": "// ImpactU: pega este script en «Consulta en blanco › Editor avanzado» …",
+  "python": "\"\"\"ImpactU: carga en pandas los archivos de la descarga (necesita `requests` y `pandas`).\"\"\" …",
+  "relaciones": [
+    {"cardinalidad": "muchos-a-uno", "desde": "projects.primary_topic_id", "hacia": "topicos.topic_id"},
+    {"cardinalidad": "muchos-a-uno", "desde": "project_authors.project_id", "hacia": "proyectos.project_id"},
+    {"cardinalidad": "muchos-a-uno", "desde": "project_authors.person_id", "hacia": "personas.person_id"}
+  ],
+  "tema": "proyectos"
+}
+```
+
+```json 400
+{"error": "Tabla no disponible para descargar: 'work_abstracts'.", "tipo": "validacion"}
+```
+</ResponseExample>

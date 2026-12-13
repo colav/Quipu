@@ -7,7 +7,7 @@ description: "Options available to filter an affiliation's products, with their 
 import WorksFilterParams from "/snippets/en/works-filter-params.mdx";
 import WorksFiltersResponse from "/snippets/en/works-filters-response.mdx";
 
-Returns the values you can use in the filters of [Affiliation products](/en/api-reference/affiliation/get-research-products). They are the same filters as [Search products](/en/api-reference/search/works-filters), but computed only over the products of the given affiliation.
+Returns the values you can use in the filters of [Affiliation products](/en/api-reference/affiliation/get-research-products). They are the same filters as [Search products](/en/api-reference/search/works-filters), but computed only over the products of the given affiliation and of the affiliations under it (see [Affiliation products](/en/api-reference/affiliation/get-research-products)).
 
 The options and their counts depend on the filters you send: if you apply a filter, only the options that exist within that result are returned.
 

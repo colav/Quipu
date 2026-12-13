@@ -10,7 +10,9 @@ import EntityMeta from "/snippets/en/entity-meta.mdx";
 ## Path parameters
 
 <ParamField path="project_id" type="string" required>
-  Project identifier. Example: `6ab4ac4e5418a51e324cc06c`.
+  Project identifier. Example: `6ab4ac4e5418a51e324cc06c`. On the development
+  server projects have 64-character hexadecimal identifiers
+  (`0000006d4243899b22674efe4411aa255be7c786fd2c514e316d0ba99c201ba4`).
 </ParamField>
 
 ## Query parameters
@@ -73,7 +75,9 @@ import EntityMeta from "/snippets/en/entity-meta.mdx";
       Associated research groups (`id`, `name`).
     </ResponseField>
     <ResponseField name="external_ids" type="object[]">
-      External identifiers (`id`, `source`, `provenance`).
+      External identifiers (`id`, `source`, `provenance`). The Minciencias ones
+      that identify the CvLAC or GrupLAC reporting the project come as
+      `<CvLAC or GrupLAC code>-<report hash>`.
     </ResponseField>
     <ResponseField name="external_urls" type="object[]">
       External links (`url`, `source`).

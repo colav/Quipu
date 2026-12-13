@@ -39,6 +39,8 @@ A product's identifier is the first of these external identifiers it has, in thi
 
 <ViewParam />
 
+In this endpoint, `view=summary` returns the same fields as `full` and only cuts the author list to the first 10; `authors_count` is still the total. Authors are what makes a product heavy: one with 4,909 authors takes 8.7 MB. This behaviour is on the development server (`https://api.dev.impactu.colav.co`); in production, `summary` still returns only the main fields.
+
 It takes no pagination or filter parameters.
 
 ## Response
@@ -131,7 +133,8 @@ It takes no pagination or filter parameters.
     </ResponseField>
     <ResponseField name="open_access" type="object">
       Open access status: `is_open_access`, `open_access_status`,
-      `url` and `has_repository_fulltext`.
+      `url` and `has_repository_fulltext`. `open_access_status` comes as
+      `null` when there is no information.
     </ResponseField>
     <ResponseField name="apc" type="object">
       APC information: `charges`, `currency` and `paid`.

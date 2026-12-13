@@ -79,6 +79,12 @@ import EntityMeta from "/snippets/en/entity-meta.mdx";
     <ResponseField name="h5_index" type="integer | null">
       H-index of the last 5 years.
     </ResponseField>
+    <ResponseField name="logo" type="string | null">
+      Logo URL. Institutions show their own (the link with `source` equal to
+      `logo` in `external_urls`); faculties, departments and groups inherit
+      that of their institution, and if they have several, that of the one with
+      the most products.
+    </ResponseField>
     <ResponseField name="ranking" type="object[]">
       Classifications, for example a group's (`rank`, `source`,
       `from_date`, `to_date`).

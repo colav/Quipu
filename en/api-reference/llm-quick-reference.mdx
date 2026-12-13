@@ -21,7 +21,7 @@ Resources for agents:
 ```text
 Base:     https://api.impactu.colav.co
 Auth:     none. Every data GET is public.
-Limit:    for now there is no request limit.
+Limit:    there is no request limit, except in /datos (120 queries per minute per IP).
 Format:   JSON. Exports (/csv, /excel, /apc/...) return a file.
 Dates:    Unix seconds. An end_date of -1 means the relationship is still current.
 Sources:  many fields (names, citations, types) carry one item per source, with source and provenance.
@@ -48,7 +48,7 @@ GET /search/affiliations/{type}          type: institution | faculty | departmen
 GET /search/sources                      journals and other sources
 GET /search/patents                      patents
 GET /search/projects                     projects
-GET /search/geo/{geo_type}               geo_type: state | city (Colombia)
+GET /search/geo/{geo_type}               geo_type: state | city | country (country only on development)
 GET /search/works/filters                valid options of the product filters
 GET /search/affiliations/{type}/filters  same for affiliations
 GET /search/sources/filters              same for sources
@@ -61,7 +61,7 @@ GET /work/{id}                                the id is usually the DOI: its / g
 GET /work?doi=10.xxxx/yyyy                    by DOI, bare or as a URL https://doi.org/...
 GET /patent/{id}
 GET /project/{id}
-GET /geo/{geo_type}/{dane_code}               05 = Antioquia, 05001 = Medellín
+GET /geo/{geo_type}/{id}                      05 = Antioquia, 05001 = Medellín (DANE); COL = Colombia
 
 # What belongs to an entity
 GET /person/{id}/research/products            also /affiliation/{type}/{id}/research/products,
@@ -71,7 +71,7 @@ GET .../products/csv  |  .../products/excel   export with the same filters (pers
 GET /person/{id}/research/patents | projects | news
 GET /affiliation/{type}/{id}/research/patents | projects | news
 GET /affiliation/{type}/{id}/affiliations     related affiliations
-GET /geo/{geo_type}/{id}/affiliations         institutions, groups and, for departments, cities
+GET /geo/{geo_type}/{id}/affiliations         institutions, groups, cities and, for countries, departments
 GET /work/{id}/authors                        all the authors (also /patent/{id}/authors and /project/{id}/authors)
 
 # Indicators: the product list with ?plot=
@@ -85,7 +85,19 @@ GET /completer/affiliations/{type}/{prefix}
 GET /completer/sources/{prefix}
 GET /apc/search | /apc/person/{id} | /apc/affiliation/{id}     APC CSV
 GET /info | /info/quality | /ping
+GET /observatories/{slug}/boards/{board}/bundle   data of a board (slug: atlas-udea; board: 1 | 2 | 3 | agendas)
+GET /observatories/{slug}/cut                     cutoff dates of the observatory
+
+# Open data (table viewer; only on https://api.dev.impactu.colav.co for now)
+GET /datos/version | /datos/catalogo
+GET /datos/{tema}                             tema: productos | personas | afiliaciones | fuentes | proyectos | patentes | topicos | eventos
+GET /datos/{tema}/conteos?by=<columna>
+GET /datos/{tema}/sugerir?q=<texto>
+GET /datos/{tema}/detalle?id=<id>
+GET /datos/{tema}/csv | /csv/estimar | /descargas
 ```
+
+`/datos` has its own conventions (parameters in Spanish, `columna=valor`, `columna__gte` and `columna__contiene` filters, `max` of 10, 20, 50 or 100): see [Open data](/en/api-reference/datos/introduction).
 
 The indicator names are in the [affiliation](/en/api-reference/affiliation/plots/overview), [author](/en/api-reference/person/plots/overview) and [source](/en/api-reference/source/plots/overview) catalogues.
 
@@ -133,7 +145,7 @@ plot=       on the products of an affiliation, an author or a source: returns an
 ```text
 /search/works and an entity's products     citations, alphabetical, year
 /search/person, /search/affiliations       citations, products, h, h5
-/search/sources                            citations, products, alphabetical
+/search/sources                            citations, products, alphabetical, h (h only on development)
 /search/patents, /projects, /geo           alphabetical
 ```
 
@@ -170,7 +182,7 @@ institutions_type=education,company
 
 - Several values in one filter, separated by commas, are joined with **OR** (except `years`, which is a range). Different filters are joined with **AND**.
 - Affiliations (`/search/affiliations/{type}`): `states`, `cities`, `groups_ranking`.
-- Sources (`/search/sources`): `source_types`, `scimago_quartiles`, `apc_range`, `status`, `publication_time`, `license_type`, `topics` (topics only, `https://openalex.org/T...`).
+- Sources (`/search/sources`): `source_types`, `scimago_quartiles`, `apc_range`, `status`, `publication_time`, `license_type`, `topics` (any level, as in products) and, only on development, `h_index_range` and `subjects`.
 
 The valid values come from the `/filters` endpoints. Each filter is a list of `{value, title, count, children}`. Send the `value`, including those of the `children`. A value that doesn't exist gives no error: it returns 0 results.
 
@@ -216,7 +228,7 @@ Details in [Product authors](/en/guides/authorship).
 
 | Code | When |
 | --- | --- |
-| `400` | Invalid parameter: `max` outside 1 to 250, a badly formed `sort`, a `fields` field that is not allowed, a `geo_type` other than `city` or `state`, `/work` without `doi`. |
+| `400` | Invalid parameter: `max` outside 1 to 250, a badly formed `sort`, a `fields` field that is not allowed, a `geo_type` other than `city`, `state` or `country`, `/work` without `doi`. |
 | `404` | The entity doesn't exist, for example `/person/9999999999`. |
 | `500` | Server error. Retry with exponential backoff. |
 

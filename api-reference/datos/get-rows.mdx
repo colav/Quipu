@@ -1,0 +1,131 @@
+---
+title: "Filas de un tema"
+api: "GET https://api.dev.impactu.colav.co/datos/{tema}"
+description: "Devuelve las filas de un tema del visor de tablas, paginadas, con filtros, orden y las columnas que pidas."
+---
+
+import DatosEnvironment from "/snippets/datos-environment.mdx";
+import DatosFilterParams from "/snippets/datos-filter-params.mdx";
+
+<DatosEnvironment />
+
+## Parámetros de ruta
+
+<ParamField path="tema" type="string" required>
+  Tema: `productos`, `personas`, `afiliaciones`, `fuentes`, `proyectos`,
+  `patentes`, `topicos` o `eventos`.
+</ParamField>
+
+## Parámetros de consulta
+
+<ParamField query="page" type="integer" default="1">
+  Página, desde 1. Se pueden recorrer hasta 100.000 filas: más allá, afina los
+  filtros.
+</ParamField>
+
+<ParamField query="max" type="integer" default="10">
+  Filas por página: `10`, `20`, `50` o `100`. Otro valor responde `400`.
+</ParamField>
+
+<ParamField query="sort" type="string">
+  Hasta 3 columnas separadas por coma, entre las que el catálogo marca
+  `ordenable`. Un `-` delante ordena de mayor a menor. La clave del tema cierra
+  siempre el orden, así que las páginas son estables. Sin `sort` se usa el
+  `orden_defecto` del tema (en Productos, `-citations_count_openalex`).
+  Ejemplo: `-year_published,doi`.
+</ParamField>
+
+<ParamField query="fields" type="string">
+  Columnas de cada fila, separadas por coma. La clave del tema y `title`
+  vienen siempre. Sin `fields` vienen las columnas que el catálogo marca
+  `visible`. En Afiliaciones, `fields=pertenece_a` agrega el nombre de la
+  institución a la que pertenece una facultad, departamento o grupo (si hay
+  varias, la de más productos); no se filtra ni se ordena por él.
+</ParamField>
+
+<DatosFilterParams />
+
+## Respuesta
+
+<ResponseField name="data" type="object[]">
+  Filas de la página. Cada una trae `title`, la clave del tema y las columnas
+  de `fields`. Las columnas sin dato llegan en `null`. Las columnas con
+  `valores` traen el código (`oa_status: "closed"`), no la etiqueta.
+</ResponseField>
+
+<ResponseField name="meta" type="object">
+  <Expandable title="propiedades">
+    <ResponseField name="count" type="integer">
+      Total de registros que cumplen los filtros.
+    </ResponseField>
+    <ResponseField name="page" type="integer">
+      Página devuelta.
+    </ResponseField>
+    <ResponseField name="max" type="integer">
+      Filas por página.
+    </ResponseField>
+    <ResponseField name="load_id" type="string">
+      Carga de datos de la respuesta. Ver [Versión de los
+      datos](/api-reference/datos/get-version).
+    </ResponseField>
+  </Expandable>
+</ResponseField>
+
+## Ejemplos
+
+Productos con un autor en Antioquia, publicados entre 2020 y 2024:
+
+```bash
+curl -s -G "https://api.dev.impactu.colav.co/datos/productos" --data-urlencode state=Antioquia \
+  --data-urlencode year_published__gte=2020 --data-urlencode year_published__lte=2024 --data-urlencode max=20
+```
+
+Por tipo de producto: el valor es la etiqueta, y `__null__` trae los productos sin tipo.
+
+```bash
+curl -s -G "https://api.dev.impactu.colav.co/datos/productos" --data-urlencode "impactu_type=Tesis de pregrado"
+curl -s -G "https://api.dev.impactu.colav.co/datos/productos" --data-urlencode "impactu_type__no=Tesis de pregrado"
+curl -s -G "https://api.dev.impactu.colav.co/datos/productos" --data-urlencode "impactu_type=__null__"
+```
+
+Por institución, con y sin sus dependencias. El `meta.count` de la primera es mayor, porque incluye los productos de sus grupos, facultades y departamentos:
+
+```bash
+curl -s -G "https://api.dev.impactu.colav.co/datos/productos" --data-urlencode affiliation_id=03bp5hc83
+curl -s -G "https://api.dev.impactu.colav.co/datos/productos" --data-urlencode affiliation_id=03bp5hc83 \
+  --data-urlencode affiliation_id__dependencias=false
+```
+
+<ResponseExample>
+```json 200
+{
+  "data": [
+    {
+      "doi": "10.1191/1478088706qp063oa",
+      "title": "Using thematic analysis in psychology",
+      "work_id": "6af8a7bfee7025caa40a5b0c",
+      "year_published": 2006
+    },
+    {
+      "doi": "10.1136/bmj.d5928",
+      "title": "The Cochrane Collaboration's tool for assessing risk of bias in randomised trials",
+      "work_id": "6af8a69a0b3686e0d70a59f6",
+      "year_published": 2011
+    }
+  ],
+  "meta": {"count": 3184119, "load_id": "kahi_20261210_200858", "max": 10, "page": 1}
+}
+```
+
+```json 400 — parámetro desconocido
+{"error": "Parámetro no permitido: 'foo'.", "tipo": "validacion"}
+```
+
+```json 400 — tema desconocido
+{"error": "Ese tema no está disponible.", "tipo": "validacion"}
+```
+
+```json 429
+{"error": "Hiciste demasiadas consultas. Espera un momento.", "tipo": "limite"}
+```
+</ResponseExample>

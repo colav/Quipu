@@ -1,0 +1,123 @@
+---
+title: "Open data"
+description: "Public, read-only API over the relational copy of ImpactU: query the tables with filters, count, see the detail of a record and download the result as CSV."
+sidebarTitle: "Introduction"
+---
+
+import DatosEnvironment from "/snippets/en/datos-environment.mdx";
+
+<DatosEnvironment />
+
+The `/datos` group serves the ImpactU table viewer. It reads the relational copy of the data in ClickHouse (`kahi_relational_ch`), not the MongoDB database of the rest of the API, so it has its own conventions: parameters and fields are in Spanish, `max` only accepts 10, 20, 50 or 100, `meta` carries other fields and errors carry a `tipo`. If the server does not have that copy configured, every route returns `503`.
+
+```bash
+curl -s -G "https://api.dev.impactu.colav.co/datos/productos" \
+  --data-urlencode "impactu_type=Tesis de pregrado" --data-urlencode max=10
+```
+
+Values with spaces or accents go URL-encoded; with `curl`, `-G --data-urlencode` does it for you.
+
+## Themes
+
+Every route takes a theme. The columns you can request and filter in each one come from the [catalogue](/en/api-reference/datos/get-catalog).
+
+| Theme | What it is | Key |
+| --- | --- | --- |
+| `productos` | Research products | `work_id` |
+| `personas` | Researchers and authors | `person_id` |
+| `afiliaciones` | Institutions, groups, faculties and departments | `affiliation_id` |
+| `fuentes` | Journals, repositories and other sources | `source_id` |
+| `proyectos` | Research projects | `project_id` |
+| `patentes` | Patents and applications | `patent_id` |
+| `topicos` | OpenAlex topic hierarchy | `topic_id` |
+| `eventos` | Participations in conferences, seminars and the like, one record per person and event. It is not filtered by year: the data has no date | `event_id` |
+
+A theme that does not exist returns `400` with `"Ese tema no está disponible."`.
+
+## Endpoints
+
+| Endpoint | What it returns |
+| --- | --- |
+| [`GET /datos/version`](/en/api-reference/datos/get-version) | The data load being served and its cutoff date. |
+| [`GET /datos/catalogo`](/en/api-reference/datos/get-catalog) | The themes, their columns and which filters each one accepts. |
+| [`GET /datos/{tema}`](/en/api-reference/datos/get-rows) | The rows of a theme, paginated, with filters and sorting. |
+| [`GET /datos/{tema}/conteos`](/en/api-reference/datos/get-counts) | How many records have each value of one or more columns. |
+| [`GET /datos/{tema}/sugerir`](/en/api-reference/datos/get-suggestions) | Options for the affiliation, topic and source pickers. |
+| [`GET /datos/{tema}/detalle`](/en/api-reference/datos/get-detail) | One record with its related tables. |
+| [`GET /datos/{tema}/csv`](/en/api-reference/datos/get-csv) | The result of a query, or of one of its related tables, as CSV. |
+| [`GET /datos/{tema}/csv/estimar`](/en/api-reference/datos/get-csv-estimate) | How many rows and bytes a download would have. |
+| [`GET /datos/{tema}/descargas`](/en/api-reference/datos/get-downloads) | Every file of a query, with its URLs and scripts for Excel, Power BI and Python. |
+
+## Filters
+
+The rows, the counts, the CSV download, the estimate and the downloads page accept the same filters. Each filter is a parameter named after a column of the catalogue, and its form depends on the `filtro` of that column:
+
+| Parameter | Rule |
+| --- | --- |
+| `columna=valor` | Equality. Repeated, it means "any of these", up to 100 values. |
+| `columna__no=valor` | Excludes those values. Only on `lista` columns. |
+| `columna=__null__` | Records without data in that column, on columns with `valores` and on `rango` columns. It can be combined with other values. |
+| `columna__gte`, `columna__lte` | Ranges, on `rango` columns. |
+| `columna__contiene` | Searches a text of 3 to 100 characters, case insensitive (accents count). In person names it does not accept digits. It cannot be repeated. |
+| `columna__dependencias=true\|false` | Only on the columns the catalogue marks with `incluir_dependencias`: the affiliation filter of Productos and Personas. With `true` (the default) it accepts the chosen affiliation and the ones under it (groups, faculties and departments); with `false`, only the chosen one. |
+
+- No theme is filtered by its key, and a parameter that is not in the catalogue returns `400`.
+- Columns with `valores` (for example, open access) are filtered and counted by **code**, as stored in the database (`oa_status=closed`). The JSON returns the code and the CSV the **label** (`Cerrado`). In the product type (`impactu_type`) the value is the label itself: `impactu_type=Tesis de pregrado`.
+- A comma inside a value can be escaped with a backslash: `state=Bogotá\, D.C.`.
+- The ImpactU viewer writes the same parameters as the API in its address, plus some it only uses for the interface (`detalle`). The API ignores those parameters without returning `400`, so a viewer address works as is after changing the host.
+
+### Location filters
+
+Productos filters by `affiliation_id` (the affiliation of some author) and by `city` and `state` of the institution or group of some author. Personas filters by `city` and `state` of any of their affiliations. Each filter is met separately: `city=Cali&state=Antioquia` also brings the products with one author in Cali and another in Antioquia. `state` is free text (departments and states around the world), so a name can exist in several countries.
+
+These columns have no counts of their own. The catalogue says in `opciones` where their values come from, for example `GET /datos/afiliaciones/conteos?by=city&country_code=CO`.
+
+## Limits
+
+| Limit | Value |
+| --- | --- |
+| Queries per minute per visitor | 120. Answers already stored in the cache do not count. |
+| Suggestions per minute per visitor | 600, a quota apart from the previous one. |
+| Rows per page | `max` = 10, 20, 50 or 100. Up to 100,000 rows can be browsed. |
+| Rows per CSV download | 5,000,000, of the theme or of a related table. |
+| Size per download | 400 MB estimated uncompressed. |
+| Large downloads (over 10,000 rows) | 2 at a time in the service and 1 per visitor. The rest wait in a queue (see [Download queue](#download-queue)). |
+| Detail of a record | 500 rows per related table, or the catalogue's `max_filas` cap. |
+
+The limits can be configured on the server. The current download caps come in `max` and `max_bytes` of [Estimate a download](/en/api-reference/datos/get-csv-estimate).
+
+The visitor is the IP of the request. Answers are kept in a cache tied to the data load, except the detail of a record and the CSV files.
+
+## Download queue
+
+Large downloads and heavy queries are not rejected at once: **they wait for a turn for up to 2 minutes**. If the turn does not come:
+
+| Response | What it means | What to do |
+| --- | --- | --- |
+| `429` `limite`, with `Retry-After` | Too many downloads are waiting (more than 6 per visitor or 16 in total), the turn did not come within 2 minutes, or the visitor went over their query quota. | Wait the seconds of `Retry-After` and repeat. Download one table at a time. |
+| `503` `servidor`, with `Retry-After` (5 s) | The data service is busy. | Retry after `Retry-After`. |
+| `503` `pesada` | The query is too heavy for a single run, for example a whole theme with many columns. | Filter more or request fewer columns. |
+
+Clients (Power Query, `pandas`, `curl`) should wait at least 15 minutes for the response and respect `Retry-After`. In Power BI, unchecking parallel loading of tables keeps it from taking several turns at once.
+
+## Errors
+
+```json
+{ "error": "Parámetro no permitido: 'foo'.", "tipo": "validacion" }
+```
+
+| Status | `tipo` | What to do |
+| --- | --- | --- |
+| `400`, `404` | `validacion` | Fix the query. |
+| `429` | `limite` | Wait the seconds of `Retry-After`. |
+| `503` | `pesada` | Request fewer columns or filter more. |
+| `503` | `servidor` | The service is busy or unavailable: retry after `Retry-After` or later. |
+| `500` | `servidor` | Try again later. |
+
+## License
+
+The data is published under the [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/deed.es) license. The attribution is "Datos de ImpactU, CoLaV – Universidad de Antioquia, CC BY 4.0, versión de los datos `<cutoff date>`", with the cutoff date of [Data version](/en/api-reference/datos/get-version). ImpactU does not publish sensitive personal data, such as identity documents or contact details: only the allowed sources of the external identifiers come out, and long numbers are left out of person names.
+
+## Python examples
+
+The [`examples/datos`](https://github.com/colav/quyca/tree/develop/examples/datos) folder of quyca has three ready-to-run scripts: `consultar.py` (version, catalogue, pagination, counts and suggestions), `descargar.py` (estimates and downloads the CSV of the products of Medellín by year and of their related tables, and joins them with `pandas`) and `descargar_todo.py` (reads `/descargas`, downloads every part and joins them). All of them wait the seconds of `Retry-After` when the API returns `429` or `503`.

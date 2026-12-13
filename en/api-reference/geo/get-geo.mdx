@@ -1,7 +1,7 @@
 ---
 title: "Get a geographic entity"
 api: "GET https://api.impactu.colav.co/geo/{geo_type}/{geo_id}"
-description: "Returns a geographic entity (department or city) from its DANE code."
+description: "Returns a geographic entity (country, department or city) from its identifier."
 ---
 
 import EntityMeta from "/snippets/en/entity-meta.mdx";
@@ -9,13 +9,19 @@ import EntityMeta from "/snippets/en/entity-meta.mdx";
 ## Path parameters
 
 <ParamField path="geo_type" type="string" required>
-  Geographic entity type. Allowed values: `state` (department) or `city` (city).
+  Geographic entity type. Allowed values: `country` (country), `state` (department or state) or `city` (city).
 </ParamField>
 
 <ParamField path="geo_id" type="string" required>
-  DANE code of the entity. Examples: `05` for Antioquia (state), `05001`
-  for Medellín (city).
+  Identifier of the entity: ISO 3166-1 alpha-3 code for countries (`COL`),
+  DANE code in Colombia (`05` for Antioquia, `05001` for Medellín) and
+  Wikidata QID for the states of other countries.
 </ParamField>
+
+<Info>
+  The `country` type is on the development server
+  (`https://api.dev.impactu.colav.co`) and not yet in production.
+</Info>
 
 It takes no query parameters: `view` does not apply to geographic entities.
 
@@ -25,13 +31,13 @@ It takes no query parameters: `view` does not apply to geographic entities.
   The requested geographic entity.
   <Expandable title="properties">
     <ResponseField name="id" type="string">
-      DANE code of the entity.
+      Identifier of the entity (ISO alpha-3 code, DANE code or Wikidata QID).
     </ResponseField>
     <ResponseField name="name" type="string">
       Name of the entity.
     </ResponseField>
     <ResponseField name="type" type="string">
-      Type: `state` or `city`.
+      Type: `country`, `state` or `city`.
     </ResponseField>
     <ResponseField name="country" type="string">
       Country it belongs to.
@@ -50,7 +56,8 @@ It takes no query parameters: `view` does not apply to geographic entities.
       Longitude. Only present when `geo_type` is `city`.
     </ResponseField>
     <ResponseField name="external_ids" type="object[]">
-      External identifiers (`id`, `source`). For example, the DANE code.
+      External identifiers (`id`, `source`). For example, the DANE code or the
+      Wikidata QID.
     </ResponseField>
     <ResponseField name="citations_count" type="object[]">
       Total citations of the associated products, by source (`count`, `source`).
@@ -68,14 +75,19 @@ It takes no query parameters: `view` does not apply to geographic entities.
       Number of associated research groups.
     </ResponseField>
     <ResponseField name="cities_count" type="integer | null">
-      Number of associated cities. Only present when `geo_type` is `state`.
+      Number of associated cities. Only present when `geo_type` is `state` or
+      `country`.
+    </ResponseField>
+    <ResponseField name="states_count" type="integer | null">
+      Number of departments or states of the country. Only present when
+      `geo_type` is `country`.
     </ResponseField>
   </Expandable>
 </ResponseField>
 
 <EntityMeta />
 
-The institutions, the groups and, for departments, the cities are listed in [Affiliations of a geographic entity](/en/api-reference/geo/get-geo-affiliations).
+The institutions, the groups, the cities (for departments and countries) and the departments (for countries) are listed in [Affiliations of a geographic entity](/en/api-reference/geo/get-geo-affiliations).
 
 <ResponseExample>
 ```json 200 — Department

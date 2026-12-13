@@ -1,0 +1,17 @@
+<ParamField query="{columna}" type="string">
+  Filter by a column of the [catalogue](/en/api-reference/datos/get-catalog). Only
+  the columns the catalogue lists for the theme are accepted, in the form their
+  `filtro` allows:
+
+  | Form | Column filter | What it does |
+  | --- | --- | --- |
+  | `columna=valor` | `lista`, `igual` or `rango` | Equality. Repeated, it means "any of these", up to 100 values. |
+  | `columna__no=valor` | `lista` | Excludes those values. Records without data in the column pass. |
+  | `columna=__null__` | columns with `valores` and `rango` columns | Records without data in the column. It can be combined with other values. |
+  | `columna__gte=valor`, `columna__lte=valor` | `rango` | Greater than or equal, less than or equal. One value each. |
+  | `columna__contiene=texto` | `contiene` | Text of 3 to 100 characters, case insensitive (accents count). In person names it does not accept digits. |
+  | `columna__dependencias=true\|false` | with `incluir_dependencias` | With `true` (the default), the affiliation filter includes the groups, faculties and departments under the chosen one. With `false`, only the chosen one. |
+
+  A parameter that is not in the catalogue returns `400`. See
+  [Filters](/en/api-reference/datos/introduction#filters).
+</ParamField>

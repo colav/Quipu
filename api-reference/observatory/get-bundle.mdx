@@ -13,18 +13,25 @@ description: "Devuelve en un solo JSON todos los datos que necesita un tablero d
 ## Parámetros de ruta
 
 <ParamField path="slug" type="string" required>
-  Observatorio. Hoy solo existe `vri-udea`, el de la Vicerrectoría de
-  Investigación de la Universidad de Antioquia.
+  Observatorio. Hoy solo existe `atlas-udea`, el de la Vicerrectoría de
+  Investigación de la Universidad de Antioquia. El slug anterior, `vri-udea`,
+  sigue respondiendo lo mismo.
 </ParamField>
 
-<ParamField path="board" type="integer" required>
-  Tablero: `1` (Masa crítica temática), `2` (Colaboración, redes y hélices) o
-  `3` (Capacidades de base UdeA).
+<ParamField path="board" type="string" required>
+  Tablero: `1` (Masa crítica temática), `2` (Colaboración, redes y hélices),
+  `3` (Capacidades de base UdeA) o `agendas` (Agendas y capacidades). Otro
+  valor, como `4`, responde `404`.
 </ParamField>
+
+<Info>
+  El tablero `agendas` está en el entorno de desarrollo
+  (`https://api.dev.impactu.colav.co`) y todavía no en producción.
+</Info>
 
 ## Caché y compresión
 
-La respuesta pesa entre 5,8 y 8,3 MB sin comprimir, y cerca de 1,3 MB con gzip.
+La respuesta de los tableros `1` a `3` pesa entre 5,8 y 8,3 MB sin comprimir, y cerca de 1,3 MB con gzip; la de `agendas`, unos 5,5 MB sin comprimir.
 
 - **`ETag`:** la respuesta trae un `ETag` que solo cambia con cada carga de datos, por ejemplo `"20261107-c550a33072f7"`. Envíalo en `If-None-Match`: si los datos no cambiaron, la respuesta es `304` sin cuerpo.
 - **gzip:** con `Accept-Encoding: gzip` el cuerpo llega comprimido (`Content-Encoding: gzip`).
@@ -39,6 +46,7 @@ Un objeto JSON con las tablas del tablero. Las claves dependen del tablero; no l
 | `1` | `meta`, `topics`, `facs`, `deps`, `deps_fac`, `cens`, `groups`, `ejes`, `facts`, `pies`, `subregiones`, `actores`, `obs`, `ods`, `agendas` |
 | `2` | `tipos`, `sectors`, `sectorsEs`, `subfields`, `sfField`, `fields`, `facs`, `deps`, `deps_fac`, `countries`, `regions`, `depts`, `groups`, `centros`, `insts`, `subregs`, `works`, `projects`, `thesaurus`, `patentes`, `registro_grupos`, `metas`, `doms`, `graph`, `ext` |
 | `3` | `doms`, `fields`, `subs`, `sub_meta`, `tops`, `top_meta`, `facs`, `deps`, `deps_fac`, `groups`, `centros`, `agendas`, `agendas_all`, `tipos`, `tesis_sub`, `ambitos`, `inst`, `P`, `A`, `age_bins`, `proj`, `creacion`, `metas`, `talent`, `artes`, `pi`, `registro_grupos`, `ext` |
+| `agendas` | `meta`, `rules`, `docs`, `temas`, `ejes`, `facts`, `topics`, `facs`, `deps`, `deps_fac`, `cens`, `subregiones`, `ref_1025`, `inst_lider`, `ref_nacional`, `areas`, `groups` |
 
 <ResponseExample>
 ```json 200 — tablero 1 (recortado)
