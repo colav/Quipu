@@ -10,7 +10,9 @@ import EntityMeta from "/snippets/en/entity-meta.mdx";
 ## Path parameters
 
 <ParamField path="patent_id" type="string" required>
-  Patent identifier. Example: `6ab847915418a51e32855aa6`.
+  Patent identifier. Example: `6ab847915418a51e32855aa6`. On the development
+  server patents have 64-character hexadecimal identifiers
+  (`0096169ae3dcff7bada1e0975b67fd7b01fa4fba94736a6957014ecf031a50ed`).
 </ParamField>
 
 ## Query parameters
@@ -18,6 +20,12 @@ import EntityMeta from "/snippets/en/entity-meta.mdx";
 <ViewParam />
 
 ## Response
+
+<Info>
+  `applicants`, `date_filed`, `year_filed`, `date_published`,
+  `year_published` and `jurisdiction` are on the development server
+  (`https://api.dev.impactu.colav.co`) and not yet in production.
+</Info>
 
 <ResponseField name="data" type="object">
   The requested patent.
@@ -61,6 +69,26 @@ import EntityMeta from "/snippets/en/entity-meta.mdx";
     </ResponseField>
     <ResponseField name="updated" type="object[]">
       Last update by source (`source`, `time` in Unix seconds).
+    </ResponseField>
+    <ResponseField name="applicants" type="object[]">
+      Applicants or holders: `id` (affiliation identifier; it does not come if
+      the holder could not be identified, such as a company or a person),
+      `name`, `types`, `source` and `provenance`.
+    </ResponseField>
+    <ResponseField name="date_filed" type="integer | null">
+      Filing date, in Unix seconds.
+    </ResponseField>
+    <ResponseField name="year_filed" type="integer | null">
+      Filing year.
+    </ResponseField>
+    <ResponseField name="date_published" type="integer | null">
+      Publication date, in Unix seconds.
+    </ResponseField>
+    <ResponseField name="year_published" type="integer | null">
+      Publication year.
+    </ResponseField>
+    <ResponseField name="jurisdiction" type="string | null">
+      Office where it was filed, as a country code (`CO`, `US`).
     </ResponseField>
   </Expandable>
 </ResponseField>

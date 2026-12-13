@@ -1,0 +1,104 @@
+---
+title: "Record detail"
+api: "GET https://api.dev.impactu.colav.co/datos/{tema}/detalle"
+description: "Returns one record of a theme with all its columns and its related tables (titles, authors, types, identifiers…)."
+---
+
+import DatosEnvironment from "/snippets/en/datos-environment.mdx";
+
+<DatosEnvironment />
+
+## Path parameters
+
+<ParamField path="tema" type="string" required>
+  Theme: `productos`, `personas`, `afiliaciones`, `fuentes`, `proyectos`,
+  `patentes`, `topicos` or `eventos`.
+</ParamField>
+
+## Query parameters
+
+<ParamField query="id" type="string" required>
+  Value of the record key (`work_id`, `person_id`…), URL-encoded. It is the
+  only parameter it accepts: any other returns `400`.
+</ParamField>
+
+## Response
+
+<ResponseField name="data" type="object">
+  The row of the record, with `title` and every column of the theme itself.
+</ResponseField>
+
+<ResponseField name="detalle" type="object">
+  One list per related table the catalogue lists in the theme's `detalle`,
+  keyed by its name (`work_authors`, `project_groups`…). Each table brings at
+  most 500 rows, or the catalogue's `max_filas` cap.
+</ResponseField>
+
+<ResponseField name="truncado" type="object">
+  Only if a table has more rows than the cap: for each one, `total` and
+  `mostradas` (rows shown). For every row, use the [CSV
+  download](/en/api-reference/datos/get-csv) with `tabla=`.
+</ResponseField>
+
+<ResponseField name="meta" type="object">
+  `load_id` of the data load.
+</ResponseField>
+
+To protect personal data, only the allowed sources of the external identifiers come out (for example ORCID, OpenAlex or Scienti for persons), the NIT of an institution comes out only if it has the form of a legal entity, and long numbers are left out of person names. In Productos and Patentes, the abstract (`work_abstracts`, `patent_abstracts`) is rebuilt from its inverted index; those two tables cannot be downloaded as CSV.
+
+The detail is not cached: every query counts toward the visitor's limit.
+
+<ResponseExample>
+```json 200 — proyectos theme (one row per table)
+{
+  "data": {
+    "abstract": "La problemática del acceso al agua potable en la Fundación Altos del Cabo…",
+    "author_count": 1,
+    "data_sources": ["minciencias", "scienti_entity_graph"],
+    "date_end": null,
+    "date_init": "2026-01-01",
+    "primary_topic_id": "T11119",
+    "primary_topic_score": 0.9820780158042908,
+    "project_id": "002fca0638a2e96f30eba0a6fe55c6b70554cf082058937159b03c6ec0f09bc4",
+    "title": "Tecnología adaptativa de filtración y almacenamiento de agua lluvia en viviendas…",
+    "year_end": null,
+    "year_init": 2026
+  },
+  "detalle": {
+    "project_authors": [{"full_name": "María Ejemplo García", "person_id": "0000000001", "position": 1, "role": null}],
+    "project_external_urls": [{"source": "minciencias", "url": "https://scienti.minciencias.gov.co/cvlac/visualizador/generarCurriculoCv.do?cod_rh=0000000001"}],
+    "project_groups": [{"group_id": "COL0000001", "name": "Grupo de Investigación Ejemplo"}],
+    "project_titles": [{"lang": "", "source": "minciencias", "title": "Tecnología adaptativa de filtración y almacenamiento de agua lluvia en viviendas…"}],
+    "project_topics": [
+      {
+        "domain_name": "Physical Sciences",
+        "field_name": "Environmental Science",
+        "is_primary": true,
+        "name": "Urban Stormwater Management Solutions",
+        "score": 0.9820780158042908,
+        "topic_id": "T11119"
+      }
+    ],
+    "project_types": [{"class": null, "code": null, "level": null, "parent": null, "source": "impactu", "type": "Proyecto"}]
+  },
+  "meta": {"load_id": "kahi_20261210_200858"}
+}
+```
+
+```json 200 — table cut
+{
+  "data": {"work_id": "…", "title": "…"},
+  "detalle": {"work_authors": [{"position": 1, "full_name": "María Ejemplo García", "person_id": "0000000001", "role": null}]},
+  "truncado": {"work_authors": {"total": 4999, "mostradas": 500}},
+  "meta": {"load_id": "kahi_20261210_200858"}
+}
+```
+
+```json 404
+{"error": "No hay un registro con ese id.", "tipo": "validacion"}
+```
+
+```json 400
+{"error": "Falta el parámetro 'id' o no es válido.", "tipo": "validacion"}
+```
+</ResponseExample>

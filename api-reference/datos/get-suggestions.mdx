@@ -1,0 +1,87 @@
+---
+title: "Sugerencias para los buscadores"
+api: "GET https://api.dev.impactu.colav.co/datos/{tema}/sugerir"
+description: "Devuelve hasta 20 opciones para elegir una afiliación, un tópico o una fuente mientras se escribe, o los nombres de IDs ya elegidos."
+---
+
+import DatosEnvironment from "/snippets/datos-environment.mdx";
+
+<DatosEnvironment />
+
+Las columnas que el catálogo marca con `selector` (por ejemplo `affiliation_id` en Productos) guardan un ID. Este endpoint busca las opciones de esos IDs en el tema de destino del selector. Es una sola consulta, sin conteo ni paginación.
+
+## Parámetros de ruta
+
+<ParamField path="tema" type="string" required>
+  Tema de destino de un selector: `afiliaciones`, `topicos` o `fuentes`. Otro
+  tema responde `400` con `"Ese tema no ofrece sugerencias."`.
+</ParamField>
+
+## Parámetros de consulta
+
+Envía `q` o `ids`.
+
+<ParamField query="q" type="string">
+  Texto que se busca en el nombre, de 3 a 100 caracteres, sin distinguir
+  mayúsculas.
+</ParamField>
+
+<ParamField query="variante" type="integer">
+  Índice de `selector.variantes` en el catálogo, para buscar solo un tipo de
+  opción. En Afiliaciones: `0` instituciones, `1` facultades, `2`
+  departamentos y `3` grupos. Solo con `q`.
+</ParamField>
+
+<ParamField query="ids" type="string">
+  IDs ya elegidos, separados por coma (hasta 100). Devuelve sus nombres, y cada
+  fila trae la `variante` a la que pertenece.
+</ParamField>
+
+Con `q` también se aceptan los filtros del tema de destino, por ejemplo `country_code=CO`.
+
+## Respuesta
+
+<ResponseField name="data" type="object[]">
+  Hasta 20 opciones, en el orden que indica el selector (en Afiliaciones y
+  Fuentes, de más a menos productos; en Tópicos, por nombre).
+  <Expandable title="propiedades de cada opción">
+    <ResponseField name="id" type="string">
+      ID que va en el filtro.
+    </ResponseField>
+    <ResponseField name="etiqueta" type="string">
+      Texto para mostrar.
+    </ResponseField>
+    <ResponseField name="variante" type="integer | null">
+      Solo con `ids`: la variante del selector a la que pertenece.
+    </ResponseField>
+  </Expandable>
+  Además vienen las columnas de `selector.mostrar`: en Afiliaciones, `name`,
+  `pertenece_a` y `products_count`; en Tópicos, `name`, `field_name` y
+  `domain_name`; en Fuentes, `name` y `publisher_name`.
+</ResponseField>
+
+Las sugerencias tienen su propio cupo de 600 por minuto por visitante, y lo que sale de la caché no cuenta.
+
+<ResponseExample>
+```json 200 — q=antioquia&variante=0 (recortado)
+{
+  "data": [
+    {"etiqueta": "Universidad de Antioquia", "id": "03bp5hc83", "name": "Universidad de Antioquia", "pertenece_a": null, "products_count": 140310},
+    {"etiqueta": "Tecnológico de Antioquia", "id": "00s9vmn82", "name": "Tecnológico de Antioquia", "pertenece_a": null, "products_count": 9287}
+  ]
+}
+```
+
+```json 200 — ids=03bp5hc83,04td15k45
+{
+  "data": [
+    {"etiqueta": "Universidad de Antioquia", "id": "03bp5hc83", "name": "Universidad de Antioquia", "pertenece_a": null, "products_count": 140310, "variante": 0},
+    {"etiqueta": "Universidad Cooperativa de Colombia", "id": "04td15k45", "name": "Universidad Cooperativa de Colombia", "pertenece_a": null, "products_count": 34974, "variante": 0}
+  ]
+}
+```
+
+```json 400
+{"error": "Falta el parámetro 'q' (o 'ids').", "tipo": "validacion"}
+```
+</ResponseExample>

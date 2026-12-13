@@ -54,15 +54,15 @@ The search endpoints (`/search/...`) share the same way of querying. This guide 
 
 ## Sort fields by entity
 
-| Endpoint                      | `sort` fields                           |
-| ----------------------------- | --------------------------------------- |
-| `/search/person`              | `citations`, `products`, `h`, `h5`      |
-| `/search/works`               | `citations`, `alphabetical`, `year`     |
-| `/search/affiliations/{type}` | `citations`, `products`, `h`, `h5`      |
-| `/search/sources`             | `citations`, `products`, `alphabetical` |
-| `/search/patents`             | `alphabetical`                          |
-| `/search/projects`            | `alphabetical`                          |
-| `/search/geo/{type}`          | `alphabetical`                          |
+| Endpoint                      | `sort` fields                                                      |
+| ----------------------------- | ------------------------------------------------------------------ |
+| `/search/person`              | `citations`, `products`, `h`, `h5`                                 |
+| `/search/works`               | `citations`, `alphabetical`, `year`                                |
+| `/search/affiliations/{type}` | `citations`, `products`, `h`, `h5`                                 |
+| `/search/sources`             | `citations`, `products`, `alphabetical`, `h` (only on development) |
+| `/search/patents`             | `alphabetical`                                                     |
+| `/search/projects`            | `alphabetical`                                                     |
+| `/search/geo/{type}`          | `alphabetical`                                                     |
 
 <Warning>
   The value of `sort` must have exactly one underscore (for example,
@@ -79,12 +79,12 @@ The search endpoints (`/search/...`) share the same way of querying. This guide 
 
 ## Filters by entity
 
-| Endpoint                                                                      | Filters                                                                                                                              |
-| ----------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
-| `/search/works`                                                               | `years`, `product_types`, `status`, `topics`, `countries`, `authors_count`, `authors_ranking`, `groups_ranking`, `institutions_type` |
-| `/search/affiliations/{type}`                                                 | `states`, `cities`, `groups_ranking`                                                                                                 |
-| `/search/sources`                                                             | `source_types`, `scimago_quartiles`, `apc_range`, `status`, `publication_time`, `license_type`, `topics`                             |
-| `/search/person`, `/search/patents`, `/search/projects`, `/search/geo/{type}` | No filters                                                                                                                           |
+| Endpoint                                                                      | Filters                                                                                                                                                           |
+| ----------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `/search/works`                                                               | `years`, `product_types`, `status`, `topics`, `countries`, `authors_count`, `authors_ranking`, `groups_ranking`, `institutions_type`                              |
+| `/search/affiliations/{type}`                                                 | `states`, `cities`, `groups_ranking`                                                                                                                              |
+| `/search/sources`                                                             | `source_types`, `scimago_quartiles`, `apc_range`, `status`, `publication_time`, `license_type`, `topics` and, only on development, `h_index_range` and `subjects` |
+| `/search/person`, `/search/patents`, `/search/projects`, `/search/geo/{type}` | No filters                                                                                                                                                        |
 
 ## Find the valid values
 
@@ -169,7 +169,7 @@ The counts are from November 2026 and change with every data update.
   <Accordion title="Where each level works">
     The four levels work in every product list: `/search/works`, the products of an affiliation, an author, a source or a geographic entity, their CSV and Excel exports, and the indicators (`plot`).
 
-    In `/search/sources` and `/search/sources/filters`, `topics` only accepts topics (`https://openalex.org/T...`), which are compared with each source's topics. A domain, field or subfield doesn't return an error, but it returns 0 results.
+    The four levels also work in `/search/sources` and `/search/sources/filters`: a source meets the filter if any of its topics is the given topic or falls within the given domain, field or subfield. `/search/sources/filters` returns the tree with the same format as that of products.
   </Accordion>
 </AccordionGroup>
 
@@ -310,9 +310,9 @@ print(len(items))
 
 Errors are returned with code `400` and a message in `error`.
 
-| Cause                                   | Example                                |
-| --------------------------------------- | -------------------------------------- |
-| Invalid `authors_count`                 | `authors_count=0`, `authors_count=8-5` |
-| Badly formatted `sort`                  | `sort=year:desc`                       |
-| `geo_type` other than `city` or `state` | `/search/geo/country`                  |
-| `max` out of range                      | `max=500`                              |
+| Cause                                              | Example                                |
+| -------------------------------------------------- | -------------------------------------- |
+| Invalid `authors_count`                            | `authors_count=0`, `authors_count=8-5` |
+| Badly formatted `sort`                             | `sort=year:desc`                       |
+| `geo_type` other than `city`, `state` or `country` | `/search/geo/region`                   |
+| `max` out of range                                 | `max=500`                              |

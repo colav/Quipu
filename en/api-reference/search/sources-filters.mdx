@@ -43,9 +43,24 @@ All are optional and work the same as in [Search sources](/en/api-reference/sear
 </ParamField>
 
 <ParamField query="topics" type="string">
-  OpenAlex topics. Use the returned `value` (URL). It only accepts topics, not
-  domains, fields or subfields.
+  OpenAlex topics, domains, fields or subfields. Use the returned `value`
+  (URL).
 </ParamField>
+
+<ParamField query="h_index_range" type="string">
+  Latest Scimago h-index: minimum, or minimum and maximum separated by a comma.
+  Example: `50,200`.
+</ParamField>
+
+<ParamField query="subjects" type="string">
+  Subject areas. Use the returned `value`; several names are separated by a
+  comma without a space.
+</ParamField>
+
+<Info>
+  `h_index_range` and `subjects`, as filters and as response fields, are on
+  the development server (`https://api.dev.impactu.colav.co`) and not yet in production.
+</Info>
 
 ## Response
 
@@ -78,9 +93,10 @@ The response is an object with one field per filter.
   `source_types`.
 </ResponseField>
 
-<ResponseField name="topics" type="object[]">
-  Available OpenAlex topics. The `value` is the topic URL. Same
-  structure as `source_types`.
+<ResponseField name="subjects" type="object[]">
+  Scimago, DOAJ (LCC) and Publindex subject areas, from most to least
+  frequent. The `value` is the name of the area. Same structure as
+  `source_types`.
 </ResponseField>
 
 ### Ranges
@@ -109,7 +125,26 @@ The response is an object with one field per filter.
   </Expandable>
 </ResponseField>
 
-### Option tree
+<ResponseField name="h_index_range" type="object">
+  Range of the sources' latest Scimago h-index.
+  <Expandable title="properties">
+    <ResponseField name="min_h_index" type="integer">
+      Minimum h-index.
+    </ResponseField>
+    <ResponseField name="max_h_index" type="integer">
+      Maximum h-index.
+    </ResponseField>
+  </Expandable>
+</ResponseField>
+
+### Option trees
+
+<ResponseField name="topics" type="object[]">
+  OpenAlex topics as a tree: domain › field › subfield › topic, with the same
+  node structure as `status`. The `value` is the node's OpenAlex URL. Each
+  node counts the sources that have it; since a source has several topics, a
+  node's count is not the sum of its children.
+</ResponseField>
 
 <ResponseField name="status" type="object[]">
   Open access route. The `open` node (Abierto) groups `diamond`, `gold` and
@@ -139,7 +174,30 @@ The response is an object with one field per filter.
   "scimago_quartiles": [{"count": 33978, "title": "Sin cuartil", "value": "-"}],
   "source_types": [{"count": 257907, "title": "Revista", "value": "journal"}],
   "status": [{"count": 282451, "title": "Cerrado", "value": "closed"}],
-  "topics": [{"count": 1662, "title": "Business, Innovation, and Economy", "value": "https://openalex.org/T13255"}]
+  "topics": [
+    {
+      "children": [
+        {
+          "children": [
+            {
+              "children": [
+                {"children": [], "count": 1078, "title": "Conflict, Peace, and Violence in Colombia", "value": "https://openalex.org/T12936"}
+              ],
+              "count": 5060,
+              "title": "Sociology and Political Science",
+              "value": "https://openalex.org/subfields/3312"
+            }
+          ],
+          "count": 11613,
+          "title": "Social Sciences",
+          "value": "https://openalex.org/fields/33"
+        }
+      ],
+      "count": 17253,
+      "title": "Social Sciences",
+      "value": "https://openalex.org/domains/2"
+    }
+  ]
 }
 ```
 

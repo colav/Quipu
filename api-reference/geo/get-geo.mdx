@@ -1,7 +1,7 @@
 ---
 title: "Obtener entidad geográfica"
 api: "GET https://api.impactu.colav.co/geo/{geo_type}/{geo_id}"
-description: "Devuelve una entidad geográfica (departamento o ciudad) a partir de su código DANE."
+description: "Devuelve una entidad geográfica (país, departamento o ciudad) a partir de su identificador."
 ---
 
 import EntityMeta from "/snippets/entity-meta.mdx";
@@ -9,13 +9,19 @@ import EntityMeta from "/snippets/entity-meta.mdx";
 ## Parámetros de ruta
 
 <ParamField path="geo_type" type="string" required>
-  Tipo de entidad geográfica. Valores permitidos: `state` (departamento) o `city` (ciudad).
+  Tipo de entidad geográfica. Valores permitidos: `country` (país), `state` (departamento o estado) o `city` (ciudad).
 </ParamField>
 
 <ParamField path="geo_id" type="string" required>
-  Código DANE de la entidad. Ejemplos: `05` para Antioquia (state), `05001`
-  para Medellín (city).
+  Identificador de la entidad: código ISO 3166-1 alpha-3 en los países (`COL`),
+  código DANE en Colombia (`05` para Antioquia, `05001` para Medellín) y QID de
+  Wikidata en los estados de otros países.
 </ParamField>
+
+<Info>
+  El tipo `country` está en el entorno de desarrollo
+  (`https://api.dev.impactu.colav.co`) y todavía no en producción.
+</Info>
 
 No recibe parámetros de consulta: `view` no aplica a las entidades geográficas.
 
@@ -25,13 +31,14 @@ No recibe parámetros de consulta: `view` no aplica a las entidades geográficas
   La entidad geográfica solicitada.
   <Expandable title="propiedades">
     <ResponseField name="id" type="string">
-      Código DANE de la entidad.
+      Identificador de la entidad (código ISO alpha-3, código DANE o QID de
+      Wikidata).
     </ResponseField>
     <ResponseField name="name" type="string">
       Nombre de la entidad.
     </ResponseField>
     <ResponseField name="type" type="string">
-      Tipo: `state` o `city`.
+      Tipo: `country`, `state` o `city`.
     </ResponseField>
     <ResponseField name="country" type="string">
       País al que pertenece.
@@ -50,7 +57,8 @@ No recibe parámetros de consulta: `view` no aplica a las entidades geográficas
       Longitud. Solo presente cuando `geo_type` es `city`.
     </ResponseField>
     <ResponseField name="external_ids" type="object[]">
-      Identificadores externos (`id`, `source`). Por ejemplo, el código DANE.
+      Identificadores externos (`id`, `source`). Por ejemplo, el código DANE o
+      el QID de Wikidata.
     </ResponseField>
     <ResponseField name="citations_count" type="object[]">
       Citas totales de los productos asociados, por fuente (`count`, `source`).
@@ -68,14 +76,19 @@ No recibe parámetros de consulta: `view` no aplica a las entidades geográficas
       Número de grupos de investigación asociados.
     </ResponseField>
     <ResponseField name="cities_count" type="integer | null">
-      Número de ciudades asociadas. Solo presente cuando `geo_type` es `state`.
+      Número de ciudades asociadas. Solo presente cuando `geo_type` es `state`
+      o `country`.
+    </ResponseField>
+    <ResponseField name="states_count" type="integer | null">
+      Número de departamentos o estados del país. Solo presente cuando
+      `geo_type` es `country`.
     </ResponseField>
   </Expandable>
 </ResponseField>
 
 <EntityMeta />
 
-Las instituciones, los grupos y, en los departamentos, las ciudades se consultan en [Afiliaciones de una entidad geográfica](/api-reference/geo/get-geo-affiliations).
+Las instituciones, los grupos, las ciudades (en departamentos y países) y los departamentos (en países) se consultan en [Afiliaciones de una entidad geográfica](/api-reference/geo/get-geo-affiliations).
 
 <ResponseExample>
 ```json 200 — Departamento

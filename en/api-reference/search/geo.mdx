@@ -1,7 +1,7 @@
 ---
 title: "Search geographic entities"
 api: "GET https://api.impactu.colav.co/search/geo/{geo_type}"
-description: "Paginated search of cities and departments of Colombia."
+description: "Paginated search of countries, departments and cities."
 ---
 
 import PaginationParams from "/snippets/en/pagination-params.mdx";
@@ -10,9 +10,14 @@ import MetaResponse from "/snippets/en/meta-response.mdx";
 ## Path parameters
 
 <ParamField path="geo_type" type="string" required>
-  Geographic entity type: `city` (cities) or `state` (departments).
-  Any other value returns a 400 error.
+  Geographic entity type: `country` (countries), `state` (departments and
+  states) or `city` (cities). Any other value returns a 400 error.
 </ParamField>
+
+<Info>
+  The `country` type is on the development server
+  (`https://api.dev.impactu.colav.co`) and not yet in production.
+</Info>
 
 ## Query parameters
 
@@ -39,13 +44,15 @@ The structure changes with `geo_type`. The common fields are:
   List of geographic entities.
   <Expandable title="properties of each entity">
     <ResponseField name="id" type="string">
-      Identifier (DANE code).
+      Identifier: ISO 3166-1 alpha-3 code for countries (`COL`), DANE code for
+      the departments and cities of Colombia, and Wikidata QID for the states
+      of other countries (`Q99`).
     </ResponseField>
     <ResponseField name="name" type="string">
       Name.
     </ResponseField>
     <ResponseField name="type" type="string">
-      `city` or `state`.
+      `country`, `state` or `city`.
     </ResponseField>
     <ResponseField name="country" type="string">
       Country.
@@ -81,7 +88,10 @@ The structure changes with `geo_type`. The common fields are:
       Only with `city`: longitude.
     </ResponseField>
     <ResponseField name="cities_count" type="integer">
-      Only with `state`: number of cities.
+      With `state` and `country`: number of cities.
+    </ResponseField>
+    <ResponseField name="states_count" type="integer">
+      Only with `country`: number of departments or states.
     </ResponseField>
   </Expandable>
 </ResponseField>

@@ -16,6 +16,14 @@ Este endpoint tiene dos modos:
 - **Listado de productos** (sin `plot`): devuelve los productos de la afiliación, con paginación, orden y filtros.
 - **Indicadores** (con `plot`): devuelve los datos de un indicador de la afiliación. Consulta el [catálogo de indicadores](/api-reference/affiliation/plots/overview).
 
+Los productos de una afiliación son los de sus autores y los de todas las afiliaciones que dependen de ella (las facultades, departamentos y grupos de una institución, los departamentos y grupos de una facultad), hasta 8 niveles. Así, el total del listado coincide con el `products_count` de [Obtener una afiliación](/api-reference/affiliation/get-affiliation). Lo mismo aplica a los filtros, a las exportaciones, a la mayoría de los indicadores y a [APC por afiliación](/api-reference/apc/affiliation).
+
+<Info>
+  Que los productos de una afiliación incluyan los de sus dependencias está en
+  el entorno de desarrollo (`https://api.dev.impactu.colav.co`) y todavía no en
+  producción.
+</Info>
+
 ## Parámetros de ruta
 
 <ParamField path="affiliation_type" type="string" required>

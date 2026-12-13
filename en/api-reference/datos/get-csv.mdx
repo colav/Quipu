@@ -1,0 +1,98 @@
+---
+title: "Download as CSV"
+api: "GET https://api.dev.impactu.colav.co/datos/{tema}/csv"
+description: "Downloads as CSV the rows of a theme that meet the filters, or those of one of its related tables."
+---
+
+import DatosEnvironment from "/snippets/en/datos-environment.mdx";
+import DatosFilterParams from "/snippets/en/datos-filter-params.mdx";
+
+<DatosEnvironment />
+
+## Path parameters
+
+<ParamField path="tema" type="string" required>
+  Theme: `productos`, `personas`, `afiliaciones`, `fuentes`, `proyectos`,
+  `patentes`, `topicos` or `eventos`.
+</ParamField>
+
+## Query parameters
+
+<ParamField query="sep" type="string" default="coma">
+  Column separator: `coma` (comma) or `punto_y_coma` (semicolon). Excel with
+  Spanish regional settings splits by semicolon; with commas it leaves each
+  line in a single column.
+</ParamField>
+
+<ParamField query="tabla" type="string">
+  Instead of the theme rows, the rows of one of its related tables (those the
+  catalogue marks `descargable: true` in `detalle`) whose records meet the
+  filters. The record key goes in the first column, to join the file with the
+  theme's. A table that is not downloadable returns `400`.
+</ParamField>
+
+<ParamField query="fields" type="string">
+  Columns of the theme file, as in [Theme rows](/en/api-reference/datos/get-rows).
+</ParamField>
+
+<ParamField query="sort" type="string">
+  Order of the rows, as in [Theme rows](/en/api-reference/datos/get-rows).
+</ParamField>
+
+<DatosFilterParams />
+
+`page` and `max` are ignored: an address of the rows works as is to download the whole result.
+
+## Response
+
+A CSV file (`Content-Type: text/csv`) downloaded as `impactu_<tema>_<filtros>_<cutoff date>.csv`, or `impactu_<tema>_<tabla>_<filtros>_<cutoff date>.csv` with `tabla`. For example, `impactu_proyectos_year_init-2020_2026-11-20.csv`.
+
+- It is UTF-8 and starts with the BOM, so Excel opens accents correctly.
+- Texts and column names are quoted. Line breaks inside a cell are replaced by a space, and text a spreadsheet would read as a formula gets a leading apostrophe.
+- Coded columns (open access and others) come out with their Spanish label.
+- It comes gzip-compressed if the client accepts it (`Accept-Encoding: gzip`). The browser decompresses it on its own; with `curl`, use `--compressed`.
+
+## Caps and large downloads
+
+Each download allows up to 5,000,000 rows and 400 MB estimated uncompressed. If it goes over either, it returns `400` with `total`, `max`, `max_bytes` and, if it is because of size, `bytes_estimados`: use more filters (for example by year) and download several files. Before downloading, [Estimate a download](/en/api-reference/datos/get-csv-estimate) tells how many rows and bytes it would be, and [Query files](/en/api-reference/datos/get-downloads) splits the download by year.
+
+Downloads of up to 10,000 rows are served like any query. Above that they are **large downloads**: the service handles two at a time and one per visitor, and the rest wait for a turn for up to 2 minutes; if it does not come, it returns `429` with `Retry-After` (see [Download queue](/en/api-reference/datos/introduction#download-queue)). The file is sent in parts as it is generated: if something fails halfway, the download is left incomplete and the browser marks it as failed.
+
+## Examples
+
+```bash
+curl -s -G --compressed "https://api.dev.impactu.colav.co/datos/productos/csv" \
+  --data-urlencode state=Antioquia --data-urlencode year_published=2023 \
+  --data-urlencode sep=punto_y_coma --data-urlencode fields=year_published,doi -o productos_antioquia_2023.csv
+
+# Authors of the 2023 products with an author in Medellín; joined with the previous file by work_id
+curl -s -G --compressed "https://api.dev.impactu.colav.co/datos/productos/csv" \
+  --data-urlencode city=Medellín --data-urlencode year_published=2023 \
+  --data-urlencode tabla=work_authors --data-urlencode sep=punto_y_coma -o autores_medellin_2023.csv
+```
+
+<ResponseExample>
+```csv 200 — proyectos?year_init=2020&fields=year_init,date_init
+"project_id","title","year_init","date_init"
+"0000d101bc0ff95ce9ed86305ee40e673234ca08c50a8c47d24d159213d175f0","Política pública de envejecimiento y vejez de Medellín",2020,"2020-01-01"
+"00067f0dc70f016fc50bb333019b67ea21cce5d891dbe460145259c2524ad224","METODOLOGIAS ACTIVAS",2020,"2020-07-01"
+```
+
+```json 400 — too many rows
+{
+  "error": "El resultado tiene 6.000.000 filas y el máximo por descarga es 5.000.000. Usa filtros, por ejemplo por año, y descarga varios archivos (cada uno de hasta 5.000.000 filas).",
+  "tipo": "validacion",
+  "total": 6000000,
+  "max": 5000000,
+  "max_bytes": 400000000
+}
+```
+
+```json 400 — table not downloadable
+{"error": "Esa tabla no se puede descargar.", "tipo": "validacion"}
+```
+
+```json 429 — no turn for a large download
+{"error": "Hay otras descargas grandes en curso. Inténtalo en un momento.", "tipo": "limite"}
+```
+</ResponseExample>

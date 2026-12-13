@@ -196,6 +196,21 @@
                 ]
               },
               {
+                "group": "Datos abiertos",
+                "pages": [
+                  "api-reference/datos/introduction",
+                  "api-reference/datos/get-version",
+                  "api-reference/datos/get-catalog",
+                  "api-reference/datos/get-rows",
+                  "api-reference/datos/get-counts",
+                  "api-reference/datos/get-suggestions",
+                  "api-reference/datos/get-detail",
+                  "api-reference/datos/get-csv",
+                  "api-reference/datos/get-csv-estimate",
+                  "api-reference/datos/get-downloads"
+                ]
+              },
+              {
                 "group": "Sistema",
                 "pages": [
                   "api-reference/system/get-info",
@@ -436,6 +451,21 @@
                 "pages": [
                   "en/api-reference/observatory/get-bundle",
                   "en/api-reference/observatory/get-cut"
+                ]
+              },
+              {
+                "group": "Open data",
+                "pages": [
+                  "en/api-reference/datos/introduction",
+                  "en/api-reference/datos/get-version",
+                  "en/api-reference/datos/get-catalog",
+                  "en/api-reference/datos/get-rows",
+                  "en/api-reference/datos/get-counts",
+                  "en/api-reference/datos/get-suggestions",
+                  "en/api-reference/datos/get-detail",
+                  "en/api-reference/datos/get-csv",
+                  "en/api-reference/datos/get-csv-estimate",
+                  "en/api-reference/datos/get-downloads"
                 ]
               },
               {

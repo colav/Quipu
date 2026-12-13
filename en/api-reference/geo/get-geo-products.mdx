@@ -1,7 +1,7 @@
 ---
 title: "Products of a geographic entity"
 api: "GET https://api.impactu.colav.co/geo/{geo_type}/{geo_id}/research/products"
-description: "Returns the bibliographic products associated with a department or city, with pagination and sorting."
+description: "Returns the bibliographic products associated with a country, department or city, with pagination and sorting."
 ---
 
 import PaginationParams from "/snippets/en/pagination-params.mdx";
@@ -14,13 +14,19 @@ import WorksListResponse from "/snippets/en/works-list-response.mdx";
 ## Path parameters
 
 <ParamField path="geo_type" type="string" required>
-  Geographic entity type. Allowed values: `state` or `city`.
+  Geographic entity type. Allowed values: `country`, `state` or `city`.
 </ParamField>
 
 <ParamField path="geo_id" type="string" required>
-  DANE code of the entity. Examples: `05` for Antioquia, `05001` for
-  Medellín.
+  Identifier of the entity: ISO alpha-3 code for countries (`COL`) and DANE
+  code in Colombia (`05` for Antioquia, `05001` for Medellín). See [Get a
+  geographic entity](/en/api-reference/geo/get-geo).
 </ParamField>
+
+<Info>
+  The `country` type is on the development server
+  (`https://api.dev.impactu.colav.co`) and not yet in production.
+</Info>
 
 ## Query parameters
 

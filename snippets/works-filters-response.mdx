@@ -70,7 +70,9 @@ Estos campos son listas de nodos con `value`, `title`, `count` y, si agrupan otr
 
 <ResponseField name="status" type="object[]">
   Estado de acceso abierto. El nodo `open` agrupa `diamond`, `green`, `hybrid`,
-  `gold` y `bronze`; `closed` no tiene hijos.
+  `gold` y `bronze`; `closed` no tiene hijos. El nodo `unknown` (Sin
+  información) cuenta los productos sin estado, los mismos que trae
+  `status=unknown`; en producción todavía no aparece.
 </ResponseField>
 
 <ResponseField name="topics" type="object[]">

@@ -66,6 +66,11 @@ import ViewParam from "/snippets/view-param.mdx";
     <ResponseField name="h5_index" type="integer">
       Índice h de los últimos 5 años.
     </ResponseField>
+    <ResponseField name="logo" type="string | null">
+      URL del logo de la institución con más productos entre las afiliaciones
+      vigentes del autor (las que tienen `end_date` igual a `-1`). Viene
+      también con `view=summary`.
+    </ResponseField>
     <ResponseField name="citations_count" type="object[]">
       Citaciones por fuente: `count`, `source`, `provenance`.
     </ResponseField>

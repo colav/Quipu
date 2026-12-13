@@ -103,6 +103,12 @@ Los tres filtros aceptan varios valores separados por coma.
     <ResponseField name="h5_index" type="integer | null">
       Índice h de los últimos 5 años.
     </ResponseField>
+    <ResponseField name="logo" type="string | null">
+      URL del logo. Las instituciones muestran el suyo (el enlace con `source`
+      igual a `logo` en `external_urls`); las facultades, departamentos y
+      grupos heredan el de su institución, y si tienen varias, el de la que
+      tiene más productos.
+    </ResponseField>
     <ResponseField name="ranking" type="object[]">
       Clasificaciones (por ejemplo, la de un grupo de investigación).
     </ResponseField>

@@ -1,0 +1,86 @@
+---
+title: "Picker suggestions"
+api: "GET https://api.dev.impactu.colav.co/datos/{tema}/sugerir"
+description: "Returns up to 20 options to pick an affiliation, a topic or a source while typing, or the names of IDs already chosen."
+---
+
+import DatosEnvironment from "/snippets/en/datos-environment.mdx";
+
+<DatosEnvironment />
+
+The columns the catalogue marks with `selector` (for example `affiliation_id` in Productos) hold an ID. This endpoint looks up the options for those IDs in the selector's target theme. It is a single query, with no count or pagination.
+
+## Path parameters
+
+<ParamField path="tema" type="string" required>
+  Target theme of a selector: `afiliaciones`, `topicos` or `fuentes`. Any other
+  theme returns `400` with `"Ese tema no ofrece sugerencias."`.
+</ParamField>
+
+## Query parameters
+
+Send `q` or `ids`.
+
+<ParamField query="q" type="string">
+  Text searched in the name, 3 to 100 characters, case insensitive.
+</ParamField>
+
+<ParamField query="variante" type="integer">
+  Index of `selector.variantes` in the catalogue, to search only one kind of
+  option. In Afiliaciones: `0` institutions, `1` faculties, `2` departments
+  and `3` groups. Only with `q`.
+</ParamField>
+
+<ParamField query="ids" type="string">
+  IDs already chosen, comma-separated (up to 100). It returns their names, and
+  each row carries the `variante` it belongs to.
+</ParamField>
+
+With `q`, the filters of the target theme are also accepted, for example `country_code=CO`.
+
+## Response
+
+<ResponseField name="data" type="object[]">
+  Up to 20 options, in the order the selector sets (in Afiliaciones and
+  Fuentes, from most to fewest products; in Tópicos, by name).
+  <Expandable title="properties of each option">
+    <ResponseField name="id" type="string">
+      ID that goes in the filter.
+    </ResponseField>
+    <ResponseField name="etiqueta" type="string">
+      Text to display.
+    </ResponseField>
+    <ResponseField name="variante" type="integer | null">
+      Only with `ids`: the selector variant it belongs to.
+    </ResponseField>
+  </Expandable>
+  The columns of `selector.mostrar` come as well: in Afiliaciones, `name`,
+  `pertenece_a` and `products_count`; in Tópicos, `name`, `field_name` and
+  `domain_name`; in Fuentes, `name` and `publisher_name`.
+</ResponseField>
+
+Suggestions have their own quota of 600 per minute per visitor, and what comes from the cache does not count.
+
+<ResponseExample>
+```json 200 — q=antioquia&variante=0 (trimmed)
+{
+  "data": [
+    {"etiqueta": "Universidad de Antioquia", "id": "03bp5hc83", "name": "Universidad de Antioquia", "pertenece_a": null, "products_count": 140310},
+    {"etiqueta": "Tecnológico de Antioquia", "id": "00s9vmn82", "name": "Tecnológico de Antioquia", "pertenece_a": null, "products_count": 9287}
+  ]
+}
+```
+
+```json 200 — ids=03bp5hc83,04td15k45
+{
+  "data": [
+    {"etiqueta": "Universidad de Antioquia", "id": "03bp5hc83", "name": "Universidad de Antioquia", "pertenece_a": null, "products_count": 140310, "variante": 0},
+    {"etiqueta": "Universidad Cooperativa de Colombia", "id": "04td15k45", "name": "Universidad Cooperativa de Colombia", "pertenece_a": null, "products_count": 34974, "variante": 0}
+  ]
+}
+```
+
+```json 400
+{"error": "Falta el parámetro 'q' (o 'ids').", "tipo": "validacion"}
+```
+</ResponseExample>

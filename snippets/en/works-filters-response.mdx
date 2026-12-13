@@ -70,7 +70,9 @@ These fields are lists of nodes with `value`, `title`, `count` and, if they grou
 
 <ResponseField name="status" type="object[]">
   Open access status. The `open` node groups `diamond`, `green`, `hybrid`,
-  `gold` and `bronze`; `closed` has no children.
+  `gold` and `bronze`; `closed` has no children. The `unknown` node (titled
+  `Sin información`) counts the products without a status, the same ones
+  `status=unknown` brings; it does not show up in production yet.
 </ResponseField>
 
 <ResponseField name="topics" type="object[]">

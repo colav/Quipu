@@ -128,7 +128,7 @@ In addition, each list has its own filters. All of them accept several values se
 
 ## Authentication and limits
 
-The query endpoints are public: they need no authentication and, for now, have no request limit.
+The query endpoints are public: they need no authentication and, for now, have no request limit. The exception is [Open data](/en/api-reference/datos/introduction) (`/datos`), which limits the queries per minute of each visitor.
 
 A session is required for user administration (`/admin/users`), API key management (`/users/{email}/apikey`), the session status (`/me`) and every file upload (`/submit/staff`, `/submit/ciarp`, `/submit/scienti` and `/submit/project`). The session is the JWT that [Log in](/en/api-reference/auth/login) stores in the HttpOnly cookie `access_token_cookie`.
 
@@ -228,7 +228,7 @@ Lists of an entity that does not exist (for example, the products of a nonexiste
     icon="map-location-dot"
     href="/en/api-reference/geo/get-geo"
   >
-    A department or a city, with its affiliations and its products.
+    A country, a department or a city, with its affiliations and its products.
   </Card>
   <Card
     title="APC"
@@ -266,6 +266,20 @@ Lists of an entity that does not exist (for example, the products of a nonexiste
   >
     Upload and validation of institutions' files: Staff, CIARP, SCIENTI and
     projects.
+  </Card>
+  <Card
+    title="Observatories"
+    icon="chart-line"
+    href="/en/api-reference/observatory/get-bundle"
+  >
+    The data of an observatory's boards and its cutoff dates.
+  </Card>
+  <Card
+    title="Open data"
+    icon="table"
+    href="/en/api-reference/datos/introduction"
+  >
+    Table viewer: query, count and download as CSV the ImpactU tables.
   </Card>
   <Card
     title="System"

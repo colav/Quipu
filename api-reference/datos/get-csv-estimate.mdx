@@ -1,0 +1,68 @@
+---
+title: "Estimar una descarga"
+api: "GET https://api.dev.impactu.colav.co/datos/{tema}/csv/estimar"
+description: "Dice cuántas filas tendría una descarga CSV y cuánto pesaría sin comprimir, antes de descargarla."
+---
+
+import DatosEnvironment from "/snippets/datos-environment.mdx";
+import DatosFilterParams from "/snippets/datos-filter-params.mdx";
+
+<DatosEnvironment />
+
+Recibe los mismos parámetros que [Descargar en CSV](/api-reference/datos/get-csv): los filtros, `fields`, `tabla` y `sep`. `page` y `max` se ignoran.
+
+## Parámetros de ruta
+
+<ParamField path="tema" type="string" required>
+  Tema: `productos`, `personas`, `afiliaciones`, `fuentes`, `proyectos`,
+  `patentes`, `topicos` o `eventos`.
+</ParamField>
+
+## Parámetros de consulta
+
+<ParamField query="tabla" type="string">
+  Estima el archivo de una tabla relacionada descargable en lugar del del tema.
+</ParamField>
+
+<ParamField query="fields" type="string">
+  Columnas del archivo del tema. Cambian el tamaño estimado.
+</ParamField>
+
+<DatosFilterParams />
+
+## Respuesta
+
+La respuesta no está envuelta en `data`.
+
+<ResponseField name="total" type="integer">
+  Filas que tendría el archivo.
+</ResponseField>
+
+<ResponseField name="max" type="integer">
+  Máximo de filas por descarga vigente en el servidor.
+</ResponseField>
+
+<ResponseField name="grande" type="boolean">
+  `true` si pasa de 10.000 filas: es una descarga grande, que ocupa un turno de
+  la cola.
+</ResponseField>
+
+<ResponseField name="bytes_estimados" type="integer">
+  Tamaño estimado sin comprimir, calculado con una muestra de 200 filas.
+</ResponseField>
+
+<ResponseField name="max_bytes" type="integer">
+  Tamaño máximo por descarga vigente en el servidor.
+</ResponseField>
+
+Si `total` pasa de `max` o `bytes_estimados` de `max_bytes`, la descarga responderá `400`: filtra más o usa [Archivos de una consulta](/api-reference/datos/get-downloads), que la parte por años.
+
+<ResponseExample>
+```json 200 — productos?state=Antioquia&year_published=2023
+{"bytes_estimados": 6257545, "grande": true, "max": 5000000, "max_bytes": 400000000, "total": 17948}
+```
+
+```json 400
+{"error": "'sep' debe ser 'coma' o 'punto_y_coma'.", "tipo": "validacion"}
+```
+</ResponseExample>

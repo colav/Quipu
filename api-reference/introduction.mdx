@@ -129,7 +129,7 @@ Además, cada listado tiene sus propios filtros. Todos aceptan varios valores se
 
 ## Autenticación y límites
 
-Los endpoints de consulta son públicos: no requieren autenticación y por ahora no tienen límite de solicitudes.
+Los endpoints de consulta son públicos: no requieren autenticación y por ahora no tienen límite de solicitudes. La excepción es [Datos abiertos](/api-reference/datos/introduction) (`/datos`), que limita las consultas por minuto de cada visitante.
 
 Requieren sesión la administración de usuarios (`/admin/users`), la gestión del API Key (`/users/{email}/apikey`), el estado de sesión (`/me`) y todas las cargas de archivos (`/submit/staff`, `/submit/ciarp`, `/submit/scienti` y `/submit/project`). La sesión es el JWT que [Iniciar sesión](/api-reference/auth/login) guarda en la cookie HttpOnly `access_token_cookie`.
 
@@ -224,7 +224,7 @@ Los listados de una entidad que no existe (por ejemplo, los productos de un auto
     icon="map-location-dot"
     href="/api-reference/geo/get-geo"
   >
-    Un departamento o una ciudad, con sus afiliaciones y sus productos.
+    Un país, un departamento o una ciudad, con sus afiliaciones y sus productos.
   </Card>
   <Card
     title="APC"
@@ -262,6 +262,20 @@ Los listados de una entidad que no existe (por ejemplo, los productos de un auto
   >
     Carga y validación de los archivos de las instituciones: Staff, CIARP,
     SCIENTI y proyectos.
+  </Card>
+  <Card
+    title="Observatorios"
+    icon="chart-line"
+    href="/api-reference/observatory/get-bundle"
+  >
+    Los datos de los tableros de un observatorio y sus fechas de corte.
+  </Card>
+  <Card
+    title="Datos abiertos"
+    icon="table"
+    href="/api-reference/datos/introduction"
+  >
+    Visor de tablas: consulta, cuenta y descarga en CSV las tablas de ImpactU.
   </Card>
   <Card
     title="Sistema"

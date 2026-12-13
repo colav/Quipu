@@ -26,6 +26,12 @@ import ViewParam from "/snippets/view-param.mdx";
 
 ## Respuesta
 
+<Info>
+  `applicants`, `date_filed`, `year_filed`, `date_published`,
+  `year_published` y `jurisdiction` están en el entorno de desarrollo
+  (`https://api.dev.impactu.colav.co`) y todavía no en producción.
+</Info>
+
 <ResponseField name="data" type="array">
   Lista de patentes.
   <Expandable title="propiedades de cada patente">
@@ -67,6 +73,26 @@ import ViewParam from "/snippets/view-param.mdx";
     </ResponseField>
     <ResponseField name="updated" type="object[]">
       Última actualización por fuente (`source`, `time` en segundos Unix).
+    </ResponseField>
+    <ResponseField name="applicants" type="object[]">
+      Solicitantes o titulares: `id` (identificador de la afiliación; no
+      viene si el titular no se pudo identificar, como una empresa o una
+      persona), `name`, `types`, `source` y `provenance`.
+    </ResponseField>
+    <ResponseField name="date_filed" type="integer | null">
+      Fecha de solicitud, en segundos Unix.
+    </ResponseField>
+    <ResponseField name="year_filed" type="integer | null">
+      Año de solicitud.
+    </ResponseField>
+    <ResponseField name="date_published" type="integer | null">
+      Fecha de publicación, en segundos Unix.
+    </ResponseField>
+    <ResponseField name="year_published" type="integer | null">
+      Año de publicación.
+    </ResponseField>
+    <ResponseField name="jurisdiction" type="string | null">
+      Oficina donde se presentó, como código de país (`CO`, `US`).
     </ResponseField>
   </Expandable>
 </ResponseField>

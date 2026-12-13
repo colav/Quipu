@@ -1,0 +1,208 @@
+---
+title: "Viewer catalogue"
+api: "GET https://api.dev.impactu.colav.co/datos/catalogo"
+description: "Returns the themes of the table viewer, their columns, their related tables and which filters each column accepts."
+---
+
+import DatosEnvironment from "/snippets/en/datos-environment.mdx";
+
+<DatosEnvironment />
+
+The catalogue is the viewer's allow list: you can only request, filter, count or sort what appears in it. It takes no parameters, does not query the database and does not count toward the query limit.
+
+## Response
+
+The response is not wrapped in `data`.
+
+<ResponseField name="version" type="string">
+  Catalogue version, for example `1.12.2`.
+</ResponseField>
+
+<ResponseField name="fecha" type="string">
+  Date of the catalogue version (`YYYY-MM-DD`).
+</ResponseField>
+
+<ResponseField name="licencia" type="object">
+  License of the data: `nombre`, `url`, `atribucion` (with the
+  `{fecha_corte}` placeholder) and `aviso_sensibles`.
+</ResponseField>
+
+<ResponseField name="documentacion" type="object[]">
+  Documents about the data (`titulo`, `url`): the guide, the entities, the
+  relational model and the data dictionary.
+</ResponseField>
+
+<ResponseField name="procedencia" type="string">
+  Sources ImpactU integrates the data from.
+</ResponseField>
+
+<ResponseField name="api" type="string">
+  Version of the API contract the catalogue follows.
+</ResponseField>
+
+<ResponseField name="fuente" type="string">
+  Document the catalogue comes from.
+</ResponseField>
+
+<ResponseField name="notas" type="string[]">
+  Internal notes on the catalogue's decisions.
+</ResponseField>
+
+<ResponseField name="descargas_completas" type="array">
+  Reserved for precomputed full downloads. Empty today.
+</ResponseField>
+
+<ResponseField name="proximamente" type="array">
+  Announced themes that are not available yet. Empty today.
+</ResponseField>
+
+<ResponseField name="temas" type="object[]">
+  Themes of the viewer.
+  <Expandable title="properties of each theme">
+    <ResponseField name="id" type="string">
+      Name of the theme in the routes: `productos`, `personas`,
+      `afiliaciones`, `fuentes`, `proyectos`, `patentes`, `topicos` or
+      `eventos`.
+    </ResponseField>
+    <ResponseField name="etiqueta" type="string">
+      Display name.
+    </ResponseField>
+    <ResponseField name="descripcion" type="string">
+      What the theme contains.
+    </ResponseField>
+    <ResponseField name="tabla" type="string">
+      Table of the relational copy. It is the name of the theme's file in
+      [Query files](/en/api-reference/datos/get-downloads).
+    </ResponseField>
+    <ResponseField name="clave" type="string">
+      Column that identifies each record (`work_id`, `person_id`…). It always
+      comes in the rows.
+    </ResponseField>
+    <ResponseField name="orden_defecto" type="string">
+      Order of the rows when `sort` is not sent.
+    </ResponseField>
+    <ResponseField name="titulo" type="object">
+      Where the `title` field of each row comes from: `col` and `de` (`raiz`, a
+      column of the theme, or `enriquecer`, a related table).
+    </ResponseField>
+    <ResponseField name="enriquecer" type="object[]">
+      Fields that come from another table, such as the title of the products.
+    </ResponseField>
+    <ResponseField name="columnas" type="object[]">
+      Columns of the theme.
+      <Expandable title="properties of each column">
+        <ResponseField name="col" type="string">
+          Column name: it is the name of the filter parameter and the one used
+          in `fields`, `sort` and `by`.
+        </ResponseField>
+        <ResponseField name="etiqueta" type="string">
+          Display name.
+        </ResponseField>
+        <ResponseField name="tipo" type="string">
+          `id`, `texto`, `entero`, `decimal`, `fecha` (`YYYY-MM-DD`),
+          `booleano` (`true` or `false`) or `lista` (several values per
+          record).
+        </ResponseField>
+        <ResponseField name="filtro" type="string">
+          `lista` (one or more values, with `__no`), `rango` (`__gte` and
+          `__lte`), `contiene` (text), `igual` (one or more values) or
+          `ninguno`.
+        </ResponseField>
+        <ResponseField name="visible" type="boolean">
+          Whether it comes in the rows when `fields` is not sent.
+        </ResponseField>
+        <ResponseField name="facetas" type="boolean">
+          Whether it can be counted with [Counts](/en/api-reference/datos/get-counts).
+        </ResponseField>
+        <ResponseField name="ordenable" type="boolean">
+          Whether it can be used in `sort`. Without this field, the column
+          cannot be used for sorting.
+        </ResponseField>
+        <ResponseField name="valores" type="object">
+          Label of each code, for example
+          `{"closed": "Cerrado", "__null__": "Sin información"}`. You filter
+          by the code; the CSV comes with the label.
+        </ResponseField>
+        <ResponseField name="origen" type="object">
+          The column lives in a related table: it is filtered the same way, but
+          it does not come in the rows.
+        </ResponseField>
+        <ResponseField name="opciones" type="object">
+          Which theme and column the options of a column without counts of its
+          own come from (`city` and `state`).
+        </ResponseField>
+        <ResponseField name="selector" type="object">
+          The column is an ID chosen with
+          [Suggestions](/en/api-reference/datos/get-suggestions): target `tema`,
+          `texto`, `orden`, `mostrar` and, if any, `variantes`.
+        </ResponseField>
+        <ResponseField name="incluir_dependencias" type="object">
+          The filter accepts `columna__dependencias`. `por_defecto` says whether
+          it includes the dependencies when it is not sent.
+        </ResponseField>
+        <ResponseField name="nota" type="string">
+          Note on the column.
+        </ResponseField>
+      </Expandable>
+    </ResponseField>
+    <ResponseField name="detalle" type="object[]">
+      Related tables that [Record detail](/en/api-reference/datos/get-detail)
+      brings: `tabla`, `por` (the column that points to the key), `etiqueta`,
+      `columnas`, `orden`, `max_filas` and `descargable` (whether it can be
+      downloaded with `tabla=` in the CSV download).
+    </ResponseField>
+  </Expandable>
+</ResponseField>
+
+<ResponseExample>
+```json 200 (trimmed)
+{
+  "version": "1.12.2",
+  "fecha": "2026-12-11",
+  "licencia": {
+    "nombre": "CC BY 4.0",
+    "url": "https://creativecommons.org/licenses/by/4.0/deed.es",
+    "atribucion": "Datos de ImpactU, CoLaV – Universidad de Antioquia, CC BY 4.0, versión de los datos {fecha_corte}",
+    "aviso_sensibles": "ImpactU no publica datos personales sensibles, como documentos de identidad o datos de contacto."
+  },
+  "temas": [
+    {
+      "id": "productos",
+      "etiqueta": "Productos",
+      "descripcion": "Artículos, libros, capítulos, tesis y demás productos de investigación integrados en ImpactU.",
+      "tabla": "works",
+      "clave": "work_id",
+      "orden_defecto": "-citations_count_openalex,work_id",
+      "titulo": {"col": "title", "de": "enriquecer"},
+      "columnas": [
+        {"col": "work_id", "etiqueta": "ID ImpactU", "tipo": "id", "filtro": "ninguno", "visible": true, "facetas": false},
+        {"col": "year_published", "etiqueta": "Año de publicación", "tipo": "entero", "filtro": "rango", "visible": true, "facetas": true, "ordenable": true},
+        {
+          "col": "oa_status",
+          "etiqueta": "Tipo de acceso abierto",
+          "tipo": "texto",
+          "filtro": "lista",
+          "visible": true,
+          "facetas": true,
+          "ordenable": true,
+          "valores": {"gold": "Dorado", "green": "Verde", "hybrid": "Híbrido", "bronze": "Bronce", "diamond": "Diamante", "closed": "Cerrado", "__null__": "Sin información", "unknown": "Desconocido"}
+        }
+      ],
+      "detalle": [
+        {
+          "tabla": "work_authors",
+          "por": "work_id",
+          "etiqueta": "Autores",
+          "orden": "position",
+          "descargable": true,
+          "columnas": [
+            {"col": "position", "etiqueta": "Orden", "tipo": "entero", "filtro": "ninguno", "visible": true, "facetas": false},
+            {"col": "full_name", "etiqueta": "Autor", "tipo": "texto", "filtro": "ninguno", "visible": true, "facetas": false}
+          ]
+        }
+      ]
+    }
+  ]
+}
+```
+</ResponseExample>

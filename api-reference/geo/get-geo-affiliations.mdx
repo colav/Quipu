@@ -1,23 +1,29 @@
 ---
 title: "Afiliaciones de una entidad geográfica"
 api: "GET https://api.impactu.colav.co/geo/{geo_type}/{geo_id}/affiliations"
-description: "Devuelve las instituciones y grupos de investigación asociados a un departamento o ciudad."
+description: "Devuelve las instituciones y grupos de investigación asociados a un país, departamento o ciudad."
 ---
 
 ## Parámetros de ruta
 
 <ParamField path="geo_type" type="string" required>
-  Tipo de entidad geográfica. Valores permitidos: `state` o `city`.
+  Tipo de entidad geográfica. Valores permitidos: `country`, `state` o `city`.
 </ParamField>
 
 <ParamField path="geo_id" type="string" required>
-  Código DANE de la entidad. Ejemplos: `05` para Antioquia, `05001` para
-  Medellín.
+  Identificador de la entidad: código ISO alpha-3 en los países (`COL`) y
+  código DANE en Colombia (`05` para Antioquia, `05001` para Medellín). Ver
+  [Obtener entidad geográfica](/api-reference/geo/get-geo).
 </ParamField>
+
+<Info>
+  El tipo `country` está en el entorno de desarrollo
+  (`https://api.dev.impactu.colav.co`) y todavía no en producción.
+</Info>
 
 ## Respuesta
 
-La respuesta no está envuelta en `data`. Si la entidad no existe, la respuesta es `200` con las listas vacías.
+La respuesta no está envuelta en `data`. Si la entidad no existe, responde `404`.
 
 <ResponseField name="institutions" type="object[]">
   Instituciones asociadas a la entidad. Cada elemento contiene `id` y `name`.
@@ -27,9 +33,14 @@ La respuesta no está envuelta en `data`. Si la entidad no existe, la respuesta 
   Grupos de investigación asociados. Cada elemento contiene `id` y `name`.
 </ResponseField>
 
+<ResponseField name="states" type="object[]">
+  Solo con `country`: departamentos o estados del país. Cada elemento contiene
+  `id` y `name`.
+</ResponseField>
+
 <ResponseField name="cities" type="object[]">
-  Solo con `state`: ciudades del departamento. Cada elemento contiene `id` y
-  `name`.
+  Con `state` y `country`: ciudades del departamento o del país. Cada elemento
+  contiene `id` y `name`.
 </ResponseField>
 
 <ResponseExample>
@@ -46,5 +57,18 @@ La respuesta no está envuelta en `data`. Si la entidad no existe, la respuesta 
   "institutions": [{"id": "example-institution-id", "name": "Universidad Ejemplo"}],
   "groups": [{"id": "COL0000001", "name": "Grupo de Investigación Ejemplo"}]
 }
+```
+
+```json 200 — País
+{
+  "institutions": [{"id": "example-institution-id", "name": "Universidad Ejemplo"}],
+  "groups": [{"id": "COL0000001", "name": "Grupo de Investigación Ejemplo"}],
+  "states": [{"id": "05", "name": "Antioquia"}],
+  "cities": [{"id": "05001", "name": "Medellín"}]
+}
+```
+
+```json 404
+{"error": "The geolocation with id 99 does not exist."}
 ```
 </ResponseExample>

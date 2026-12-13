@@ -1,0 +1,17 @@
+<ParamField query="{columna}" type="string">
+  Filtro por una columna del [catálogo](/api-reference/datos/get-catalog). Solo
+  se aceptan las columnas que el catálogo lista para el tema, con la forma que
+  permite su `filtro`:
+
+  | Forma | Filtro de la columna | Qué hace |
+  | --- | --- | --- |
+  | `columna=valor` | `lista`, `igual` o `rango` | Igualdad. Repetido significa «cualquiera de estos», hasta 100 valores. |
+  | `columna__no=valor` | `lista` | Excluye esos valores. Los registros sin dato en la columna pasan. |
+  | `columna=__null__` | columnas con `valores` y de `rango` | Los registros sin dato en la columna. Se combina con otros valores. |
+  | `columna__gte=valor`, `columna__lte=valor` | `rango` | Mayor o igual, menor o igual. Un valor cada uno. |
+  | `columna__contiene=texto` | `contiene` | Texto de 3 a 100 caracteres, sin distinguir mayúsculas (las tildes cuentan). En nombres de personas no admite números. |
+  | `columna__dependencias=true\|false` | con `incluir_dependencias` | Con `true` (por defecto), el filtro por afiliación incluye los grupos, facultades y departamentos que dependen de la elegida. Con `false`, solo la elegida. |
+
+  Un parámetro que no está en el catálogo responde `400`. Ver
+  [Filtros](/api-reference/datos/introduction#filtros).
+</ParamField>

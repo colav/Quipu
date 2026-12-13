@@ -10,7 +10,9 @@ import EntityMeta from "/snippets/entity-meta.mdx";
 ## Parámetros de ruta
 
 <ParamField path="patent_id" type="string" required>
-  Identificador de la patente. Ejemplo: `6ab847915418a51e32855aa6`.
+  Identificador de la patente. Ejemplo: `6ab847915418a51e32855aa6`. En el
+  entorno de desarrollo las patentes tienen identificadores de 64 caracteres
+  hexadecimales (`0096169ae3dcff7bada1e0975b67fd7b01fa4fba94736a6957014ecf031a50ed`).
 </ParamField>
 
 ## Parámetros de consulta
@@ -18,6 +20,12 @@ import EntityMeta from "/snippets/entity-meta.mdx";
 <ViewParam />
 
 ## Respuesta
+
+<Info>
+  `applicants`, `date_filed`, `year_filed`, `date_published`,
+  `year_published` y `jurisdiction` están en el entorno de desarrollo
+  (`https://api.dev.impactu.colav.co`) y todavía no en producción.
+</Info>
 
 <ResponseField name="data" type="object">
   La patente solicitada.
@@ -61,6 +69,26 @@ import EntityMeta from "/snippets/entity-meta.mdx";
     </ResponseField>
     <ResponseField name="updated" type="object[]">
       Última actualización por fuente (`source`, `time` en segundos Unix).
+    </ResponseField>
+    <ResponseField name="applicants" type="object[]">
+      Solicitantes o titulares: `id` (identificador de la afiliación; no
+      viene si el titular no se pudo identificar, como una empresa o una
+      persona), `name`, `types`, `source` y `provenance`.
+    </ResponseField>
+    <ResponseField name="date_filed" type="integer | null">
+      Fecha de solicitud, en segundos Unix.
+    </ResponseField>
+    <ResponseField name="year_filed" type="integer | null">
+      Año de solicitud.
+    </ResponseField>
+    <ResponseField name="date_published" type="integer | null">
+      Fecha de publicación, en segundos Unix.
+    </ResponseField>
+    <ResponseField name="year_published" type="integer | null">
+      Año de publicación.
+    </ResponseField>
+    <ResponseField name="jurisdiction" type="string | null">
+      Oficina donde se presentó, como código de país (`CO`, `US`).
     </ResponseField>
   </Expandable>
 </ResponseField>

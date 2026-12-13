@@ -1,0 +1,123 @@
+---
+title: "Datos abiertos"
+description: "API pública de solo lectura sobre la copia relacional de ImpactU: consulta las tablas con filtros, cuenta, mira el detalle de un registro y descarga el resultado en CSV."
+sidebarTitle: "Introducción"
+---
+
+import DatosEnvironment from "/snippets/datos-environment.mdx";
+
+<DatosEnvironment />
+
+El grupo `/datos` sirve el visor de tablas de ImpactU. Lee la copia relacional de los datos en ClickHouse (`kahi_relational_ch`), no la base de MongoDB del resto de la API, así que tiene sus propias convenciones: los parámetros y los campos están en español, `max` solo acepta 10, 20, 50 o 100, `meta` trae otros campos y los errores llevan un `tipo`. Si el servidor no tiene configurada esa copia, todas las rutas responden `503`.
+
+```bash
+curl -s -G "https://api.dev.impactu.colav.co/datos/productos" \
+  --data-urlencode "impactu_type=Tesis de pregrado" --data-urlencode max=10
+```
+
+Los valores con espacios o tildes van codificados en la URL; con `curl`, `-G --data-urlencode` lo hace por ti.
+
+## Temas
+
+Cada ruta recibe un tema. Las columnas que se pueden pedir y filtrar en cada uno las da el [catálogo](/api-reference/datos/get-catalog).
+
+| Tema | Qué es | Clave |
+| --- | --- | --- |
+| `productos` | Productos de investigación | `work_id` |
+| `personas` | Investigadores y autores | `person_id` |
+| `afiliaciones` | Instituciones, grupos, facultades y departamentos | `affiliation_id` |
+| `fuentes` | Revistas, repositorios y otras fuentes | `source_id` |
+| `proyectos` | Proyectos de investigación | `project_id` |
+| `patentes` | Patentes y solicitudes | `patent_id` |
+| `topicos` | Jerarquía de tópicos de OpenAlex | `topic_id` |
+| `eventos` | Participaciones en congresos, seminarios y similares, un registro por persona y evento. No se filtra por año: los datos no traen la fecha | `event_id` |
+
+Un tema que no existe responde `400` con `"Ese tema no está disponible."`.
+
+## Endpoints
+
+| Endpoint | Qué devuelve |
+| --- | --- |
+| [`GET /datos/version`](/api-reference/datos/get-version) | La carga de datos que se está sirviendo y su fecha de corte. |
+| [`GET /datos/catalogo`](/api-reference/datos/get-catalog) | Los temas, sus columnas y qué filtros admite cada una. |
+| [`GET /datos/{tema}`](/api-reference/datos/get-rows) | Las filas de un tema, paginadas, con filtros y orden. |
+| [`GET /datos/{tema}/conteos`](/api-reference/datos/get-counts) | Cuántos registros tienen cada valor de una o varias columnas. |
+| [`GET /datos/{tema}/sugerir`](/api-reference/datos/get-suggestions) | Opciones para los buscadores de afiliaciones, tópicos y fuentes. |
+| [`GET /datos/{tema}/detalle`](/api-reference/datos/get-detail) | Un registro con sus tablas relacionadas. |
+| [`GET /datos/{tema}/csv`](/api-reference/datos/get-csv) | El resultado de una consulta, o de una de sus tablas relacionadas, en CSV. |
+| [`GET /datos/{tema}/csv/estimar`](/api-reference/datos/get-csv-estimate) | Cuántas filas y cuántos bytes tendría una descarga. |
+| [`GET /datos/{tema}/descargas`](/api-reference/datos/get-downloads) | Todos los archivos de una consulta, con sus URL y scripts para Excel, Power BI y Python. |
+
+## Filtros
+
+Las filas, los conteos, la descarga CSV, la estimación y la página de descargas aceptan los mismos filtros. Cada filtro es un parámetro con el nombre de una columna del catálogo, y su forma depende del `filtro` de esa columna:
+
+| Parámetro | Regla |
+| --- | --- |
+| `columna=valor` | Igualdad. Repetido significa «cualquiera de estos», hasta 100 valores. |
+| `columna__no=valor` | Excluye esos valores. Solo en columnas de `lista`. |
+| `columna=__null__` | Los registros sin dato en esa columna, en las columnas con `valores` y en las de `rango`. Se puede combinar con otros valores. |
+| `columna__gte`, `columna__lte` | Rangos, en las columnas de `rango`. |
+| `columna__contiene` | Busca un texto de 3 a 100 caracteres, sin distinguir mayúsculas (las tildes cuentan). En nombres de personas no admite números. No se puede repetir. |
+| `columna__dependencias=true\|false` | Solo en las columnas que el catálogo marca con `incluir_dependencias`: el filtro por afiliación de Productos y de Personas. Con `true` (por defecto) acepta la afiliación elegida y las que dependen de ella (grupos, facultades y departamentos); con `false`, solo la elegida. |
+
+- Ningún tema se filtra por su clave, y un parámetro que no está en el catálogo responde `400`.
+- Las columnas con `valores` (por ejemplo, el acceso abierto) se filtran y se cuentan por **código**, como está en la base (`oa_status=closed`). El JSON devuelve el código y el CSV la **etiqueta** (`Cerrado`). En el tipo de producto (`impactu_type`) el valor es la etiqueta misma: `impactu_type=Tesis de pregrado`.
+- Una coma dentro de un valor puede ir escapada con una barra: `state=Bogotá\, D.C.`.
+- El visor de ImpactU escribe en su dirección los mismos parámetros que la API, más algunos que solo usa la interfaz (`detalle`). La API ignora esos parámetros sin responder `400`, así que una dirección del visor funciona tal cual cambiando el host.
+
+### Filtros por ubicación
+
+Productos filtra por `affiliation_id` (la afiliación de algún autor) y por `city` y `state` de la institución o grupo de algún autor. Personas filtra por `city` y `state` de alguna de sus afiliaciones. Cada filtro se cumple por separado: `city=Cali&state=Antioquia` trae también los productos con un autor en Cali y otro en Antioquia. `state` es texto libre (departamentos y estados del mundo), así que un nombre puede existir en varios países.
+
+Estas columnas no tienen conteos propios. El catálogo dice en `opciones` de dónde salen sus valores, por ejemplo `GET /datos/afiliaciones/conteos?by=city&country_code=CO`.
+
+## Límites
+
+| Límite | Valor |
+| --- | --- |
+| Consultas por minuto por visitante | 120. No cuentan las respuestas que ya están guardadas en la caché. |
+| Sugerencias por minuto por visitante | 600, un cupo aparte del anterior. |
+| Filas por página | `max` = 10, 20, 50 o 100. Se pueden recorrer hasta 100.000 filas. |
+| Filas por descarga CSV | 5.000.000, del tema o de una tabla relacionada. |
+| Tamaño por descarga | 400 MB estimados sin comprimir. |
+| Descargas grandes (más de 10.000 filas) | 2 a la vez en el servicio y 1 por visitante. Las demás esperan en cola (ver [Cola de descargas](#cola-de-descargas)). |
+| Detalle de un registro | 500 filas por tabla relacionada, o el tope `max_filas` del catálogo. |
+
+Los límites son configurables en el servidor. Los topes de descarga vigentes llegan en `max` y `max_bytes` de [Estimar una descarga](/api-reference/datos/get-csv-estimate).
+
+El visitante es la IP de la solicitud. Las respuestas se guardan en una caché ligada a la carga de datos, salvo el detalle de un registro y los archivos CSV.
+
+## Cola de descargas
+
+Las descargas grandes y las consultas pesadas no se rechazan de inmediato: **esperan turno hasta 2 minutos**. Si el turno no llega:
+
+| Respuesta | Qué significa | Qué hacer |
+| --- | --- | --- |
+| `429` `limite`, con `Retry-After` | Hay demasiadas descargas esperando (más de 6 por visitante o 16 en total), el turno no llegó en 2 minutos, o el visitante superó su cupo de consultas. | Esperar los segundos de `Retry-After` y repetir. Descargar una tabla a la vez. |
+| `503` `servidor`, con `Retry-After` (5 s) | El servicio de datos está ocupado. | Reintentar tras `Retry-After`. |
+| `503` `pesada` | La consulta es demasiado pesada para una sola vez, por ejemplo un tema entero con muchas columnas. | Filtrar más o pedir menos columnas. |
+
+Los clientes (Power Query, `pandas`, `curl`) deben esperar la respuesta al menos 15 minutos y respetar `Retry-After`. En Power BI conviene desmarcar la carga en paralelo de tablas, para no ocupar varios turnos a la vez.
+
+## Errores
+
+```json
+{ "error": "Parámetro no permitido: 'foo'.", "tipo": "validacion" }
+```
+
+| Estado | `tipo` | Qué hacer |
+| --- | --- | --- |
+| `400`, `404` | `validacion` | Corregir la consulta. |
+| `429` | `limite` | Esperar los segundos de `Retry-After`. |
+| `503` | `pesada` | Pedir menos columnas o filtrar más. |
+| `503` | `servidor` | El servicio está ocupado o no disponible: reintentar tras `Retry-After` o más tarde. |
+| `500` | `servidor` | Intentar más tarde. |
+
+## Licencia
+
+Los datos se publican con licencia [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/deed.es). La atribución es «Datos de ImpactU, CoLaV – Universidad de Antioquia, CC BY 4.0, versión de los datos `<fecha de corte>`», con la fecha de corte de [Versión de los datos](/api-reference/datos/get-version). ImpactU no publica datos personales sensibles, como documentos de identidad o datos de contacto: de los identificadores externos solo salen las fuentes permitidas y en los nombres de personas se omiten los números largos.
+
+## Ejemplos en Python
+
+La carpeta [`examples/datos`](https://github.com/colav/quyca/tree/develop/examples/datos) de quyca tiene tres scripts listos para correr: `consultar.py` (versión, catálogo, paginación, conteos y sugerencias), `descargar.py` (estima y descarga el CSV de los productos de Medellín por año y de sus tablas relacionadas, y los une con `pandas`) y `descargar_todo.py` (lee `/descargas`, baja cada parte y las une). Todos esperan los segundos de `Retry-After` cuando la API responde `429` o `503`.
